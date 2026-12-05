@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17
+    container_name: turing-sim-db
+    environment:
+      POSTGRES_DB: ${TURING_DB_NAME:-turing_sim}
+      POSTGRES_USER: ${TURING_DB_USER:-turing_user}
+      POSTGRES_PASSWORD: ${TURING_DB_PASSWORD:-turing_pass}
+    ports:
+      - "127.0.0.1:${TURING_DB_PORT:-5434}:5432"
+    volumes:
+      - turing_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TURING_DB_USER:-turing_user} -d ${TURING_DB_NAME:-turing_sim}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: turing-sim-cli
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TURING_DATABASE_URL: postgresql://${TURING_DB_USER:-turing_user}:${TURING_DB_PASSWORD:-turing_pass}@db:5432/${TURING_DB_NAME:-turing_sim}
+
+volumes:
+  turing_pg_data:
