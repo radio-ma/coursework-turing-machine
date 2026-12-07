@@ -1,5 +1,9 @@
 """Спокойная светлая таблица стилей QSS для симулятора Машины Тьюринга."""
 
+from pathlib import Path
+
+_CHEVRON_DOWN_URL = (Path(__file__).resolve().parent / "chevron_down.svg").as_posix()
+
 LIGHT_STYLESHEET = """
 QMainWindow, QWidget {
     background-color: #f6f7f9;
@@ -176,7 +180,22 @@ QLineEdit, QComboBox, QSpinBox {
 }
 
 QComboBox {
+    padding-right: 22px;
     combobox-popup: 0;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 20px;
+    border: none;
+    background: transparent;
+}
+
+QComboBox::down-arrow {
+    image: url("__CHEVRON_DOWN__");
+    width: 12px;
+    height: 12px;
 }
 
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
@@ -297,4 +316,9 @@ QStatusBar {
     color: #64748b;
     padding: 2px 12px;
 }
-"""
+
+QComboBoxPrivateContainer {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+}
+""".replace("__CHEVRON_DOWN__", _CHEVRON_DOWN_URL)

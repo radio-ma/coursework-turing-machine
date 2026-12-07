@@ -70,6 +70,7 @@ class SimulatorController:
         self._load_preset_by_key(self.current_preset_key)
 
     def _configure_tables_and_combos(self) -> None:
+        self._ui.sampleCombo.setMinimumWidth(148)
         for key, item in self._presets.items():
             self._ui.presetCombo.addItem(item.title, key)
 
