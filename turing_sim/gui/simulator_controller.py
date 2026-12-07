@@ -216,12 +216,28 @@ class SimulatorController:
 
         self._ui.inputEdit.setText(bookmark.input_word)
         self._populate_rules_table(program)
-        self.machine = TuringMachine(program, initial_input=bookmark.input_word)
-        self._halt_logged = False
+        self.machine = TuringMachine(
+            program,
+            initial_input=bookmark.input_word,
+            max_steps=max(100_000, bookmark.steps + 100),
+        )
         self._last_error = ""
-        self._set_feedback(f"Загружена метка из БД: «{bookmark.label}»", "success")
+        if bookmark.steps > 0:
+            try:
+                for _ in range(bookmark.steps):
+                    if self.machine.is_halted:
+                        break
+                    self.machine.step()
+            except TuringError as exc:
+                self._last_error = str(exc)
+
+        self._halt_logged = self.machine.is_halted
+        self._set_feedback(
+            f"Загружена метка из БД: «{bookmark.label}» (шаг {self.machine.step_count}).",
+            "success",
+        )
         self._refresh_view(animate=False)
-        self._on_status(f"Загружена сохранённая метка «{bookmark.label}»")
+        self._on_status(f"Загружена сохранённая метка «{bookmark.label}» (шаг {self.machine.step_count})")
 
     def _on_preset_changed(self, index: int) -> None:
         if self._suppress_preset_signal or index < 0:

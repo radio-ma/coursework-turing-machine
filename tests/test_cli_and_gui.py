@@ -107,9 +107,28 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     win.ui.bookmarksTable.selectRow(0)
     win.db_ctrl.load_selected_bookmark()
     assert win.sim_ctrl.machine.initial_input == "111"
+    assert win.sim_ctrl.machine.step_count == 4
+    assert win.sim_ctrl.machine.tape.content() == "1111"
 
     win.db_ctrl.delete_last_bookmark()
     assert win.ui.bookmarksTable.rowCount() == 5
+
+    # Проверка сценария: 2 шага -> сохранить метку -> сбросить -> загрузить -> остаёмся на 2-м шаге
+    win.ui.inputEdit.setText("111")
+    win.sim_ctrl.apply_input_and_reset()
+    win.sim_ctrl.step_forward()
+    win.sim_ctrl.step_forward()
+    assert win.sim_ctrl.machine.step_count == 2
+    assert win.sim_ctrl.machine.tape.head_pos == 2
+    win.ui.bookmarkLabelEdit.setText("Метка на 2 шаге")
+    win.db_ctrl.save_current_bookmark()
+    win.sim_ctrl.reset_machine()
+    assert win.sim_ctrl.machine.step_count == 0
+    win.ui.bookmarksTable.selectRow(0)
+    win.db_ctrl.load_selected_bookmark()
+    assert win.sim_ctrl.machine.step_count == 2
+    assert win.sim_ctrl.machine.tape.head_pos == 2
+    win.db_ctrl.delete_last_bookmark()
 
     # Проверка реального клика мышью по QComboBox, оверлею списка, меню и кнопке '?'
     from PySide6.QtCore import Qt
