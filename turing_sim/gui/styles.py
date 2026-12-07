@@ -359,4 +359,49 @@ QPushButton#algoInfoBtn:hover:enabled {
     background-color: #dfeaf7;
     border-color: #b8cde8;
 }
+
+QFrame#menuOverlayFrame {
+    background-color: #ffffff;
+    border: 1px solid #d2dae6;
+    border-radius: 10px;
+}
+
+QFrame#menuOverlaySeparator {
+    background-color: #e4e8ef;
+    border: none;
+    margin: 3px 6px;
+}
+
+QPushButton[menuItem="true"] {
+    background-color: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 0px;
+    text-align: left;
+}
+
+QPushButton[menuItem="true"]:hover:enabled {
+    background-color: #ecf2f9;
+}
+
+QLabel[menuItemLabel="true"] {
+    background-color: transparent;
+    color: #1f2937;
+    font-size: 13px;
+}
+
+QLabel[menuShortcutLabel="true"] {
+    background-color: transparent;
+    color: #64748b;
+    font-size: 12px;
+}
+
+QLabel#inWindowToolTip {
+    background-color: #ffffff;
+    border: 1px solid #d2dae6;
+    border-radius: 8px;
+    padding: 5px 10px;
+    color: #1f2937;
+    font-size: 12px;
+}
 """.replace("__CHEVRON_DOWN__", _CHEVRON_DOWN_URL)

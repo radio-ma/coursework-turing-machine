@@ -207,7 +207,8 @@ class Ui_MainWindow(object):
 
         self.viewLeftBtn = QPushButton(self.tapeCard)
         self.viewLeftBtn.setObjectName(u"viewLeftBtn")
-        self.viewLeftBtn.setMaximumSize(QSize(34, 16777215))
+        self.viewLeftBtn.setMinimumSize(QSize(34, 30))
+        self.viewLeftBtn.setMaximumSize(QSize(34, 30))
 
         self.tapeHeaderRow.addWidget(self.viewLeftBtn)
 
@@ -218,7 +219,8 @@ class Ui_MainWindow(object):
 
         self.viewRightBtn = QPushButton(self.tapeCard)
         self.viewRightBtn.setObjectName(u"viewRightBtn")
-        self.viewRightBtn.setMaximumSize(QSize(34, 16777215))
+        self.viewRightBtn.setMinimumSize(QSize(34, 30))
+        self.viewRightBtn.setMaximumSize(QSize(34, 30))
 
         self.tapeHeaderRow.addWidget(self.viewRightBtn)
 
@@ -724,7 +726,7 @@ class Ui_MainWindow(object):
         self.actionHelp.setShortcut(QCoreApplication.translate("MainWindow", u"F1", None))
 #endif // QT_CONFIG(shortcut)
         self.actionAbout.setText(QCoreApplication.translate("MainWindow", u"\u041e \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0435", None))
-        self.brandMark.setText(QCoreApplication.translate("MainWindow", u"TM", None))
+        self.brandMark.setText(QCoreApplication.translate("MainWindow", u"\u041c\u0422", None))
         self.appTitle.setText(QCoreApplication.translate("MainWindow", u"\u041c\u0430\u0448\u0438\u043d\u0430 \u0422\u044c\u044e\u0440\u0438\u043d\u0433\u0430", None))
         self.dbStatusLabel.setText(QCoreApplication.translate("MainWindow", u"\u0411\u0414: \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435...", None))
         self.lblAlgo.setText(QCoreApplication.translate("MainWindow", u"\u0410\u043b\u0433\u043e\u0440\u0438\u0442\u043c:", None))
@@ -743,12 +745,12 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(tooltip)
         self.viewLeftBtn.setToolTip(QCoreApplication.translate("MainWindow", u"\u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043b\u0435\u043d\u0442\u044b \u0432\u043b\u0435\u0432\u043e", None))
 #endif // QT_CONFIG(tooltip)
-        self.viewLeftBtn.setText(QCoreApplication.translate("MainWindow", u"\u25c0", None))
+        self.viewLeftBtn.setText("")
         self.viewCenterBtn.setText(QCoreApplication.translate("MainWindow", u"\u041a \u0433\u043e\u043b\u043e\u0432\u043a\u0435", None))
 #if QT_CONFIG(tooltip)
         self.viewRightBtn.setToolTip(QCoreApplication.translate("MainWindow", u"\u0421\u0434\u0432\u0438\u043d\u0443\u0442\u044c \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043b\u0435\u043d\u0442\u044b \u0432\u043f\u0440\u0430\u0432\u043e", None))
 #endif // QT_CONFIG(tooltip)
-        self.viewRightBtn.setText(QCoreApplication.translate("MainWindow", u"\u25b6", None))
+        self.viewRightBtn.setText("")
         self.backBtn.setText(QCoreApplication.translate("MainWindow", u"\u2190 \u041d\u0430\u0437\u0430\u0434", None))
         self.stepBtn.setText(QCoreApplication.translate("MainWindow", u"\u0412\u043f\u0435\u0440\u0451\u0434 \u2192", None))
         self.stepBtn.setProperty(u"variant", QCoreApplication.translate("MainWindow", u"primary", None))

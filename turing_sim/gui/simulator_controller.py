@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -71,6 +71,12 @@ class SimulatorController:
         self._load_preset_by_key(self.current_preset_key)
 
     def _configure_tables_and_combos(self) -> None:
+        gui_dir = Path(__file__).resolve().parent
+        self._ui.viewLeftBtn.setIcon(QIcon(str(gui_dir / "arrow_left.svg")))
+        self._ui.viewLeftBtn.setIconSize(QSize(16, 16))
+        self._ui.viewRightBtn.setIcon(QIcon(str(gui_dir / "arrow_right.svg")))
+        self._ui.viewRightBtn.setIconSize(QSize(16, 16))
+
         self._ui.sampleCombo.setMinimumWidth(148)
         enable_inwindow_combo(self._ui.presetCombo)
         enable_inwindow_combo(self._ui.sampleCombo)

@@ -114,6 +114,15 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     assert win.ui.sampleCombo._overlay_manager._popup.isVisible()
     win.ui.sampleCombo._overlay_manager.hide_overlay()
 
+    # Проверка внутриоконного выпадающего меню верхнего QMenuBar и иконок ленты
+    first_menu_action = win.menuBar().actions()[0]
+    win.menuBar()._overlay_manager.show_menu_for_action(first_menu_action)
+    assert win.menuBar()._overlay_manager._frame.isVisible()
+    win.menuBar()._overlay_manager.hide_menu()
+    assert not win.ui.viewLeftBtn.icon().isNull()
+    assert not win.ui.viewRightBtn.icon().isNull()
+    assert win.ui.brandMark.text() == "МТ"
+
     from PySide6.QtWidgets import QMessageBox
 
     seen_info = []

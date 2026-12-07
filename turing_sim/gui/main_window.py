@@ -7,6 +7,10 @@ from PySide6.QtWidgets import QMainWindow, QMessageBox
 
 from turing_sim import __version__
 from turing_sim.database import DatabaseConfig, SavedBookmark
+from turing_sim.gui.combo_overlay import (
+    enable_inwindow_menubar,
+    enable_inwindow_tooltips,
+)
 from turing_sim.gui.database_controller import DatabaseController
 from turing_sim.gui.simulator_controller import SimulatorController
 from turing_sim.gui.styles import LIGHT_STYLESHEET
@@ -22,6 +26,8 @@ class MainWindow(QMainWindow):
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
         self.setStyleSheet(LIGHT_STYLESHEET)
+        enable_inwindow_menubar(self, self.menuBar())
+        enable_inwindow_tooltips(self)
 
         self.trace_ctrl = TraceController(self.ui)
         self.db_ctrl = DatabaseController(

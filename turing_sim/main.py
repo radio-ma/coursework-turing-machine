@@ -24,6 +24,8 @@ def _apply_light_palette(app: QApplication) -> None:
     pal.setColor(QPalette.ColorRole.ButtonText, QColor("#1f2937"))
     pal.setColor(QPalette.ColorRole.Highlight, QColor("#ecf2f9"))
     pal.setColor(QPalette.ColorRole.HighlightedText, QColor("#1f2937"))
+    pal.setColor(QPalette.ColorRole.ToolTipBase, QColor("#ffffff"))
+    pal.setColor(QPalette.ColorRole.ToolTipText, QColor("#1f2937"))
     app.setPalette(pal)
 
 
