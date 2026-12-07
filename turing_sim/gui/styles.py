@@ -179,6 +179,17 @@ QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
     border-color: #4a6fa5;
 }
 
+QComboBox QAbstractItemView {
+    background-color: #ffffff;
+    border: 1px solid #d2dae6;
+    border-radius: 8px;
+    padding: 4px;
+    color: #1f2937;
+    selection-background-color: #ecf2f9;
+    selection-color: #1f2937;
+    outline: 0;
+}
+
 QPushButton {
     background-color: #ffffff;
     border: 1px solid #d2dae6;

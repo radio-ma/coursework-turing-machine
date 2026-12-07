@@ -114,3 +114,25 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path):
     assert "не входит в входной алфавит" in win.ui.simFeedbackLabel.text()
 
     win.close()
+
+
+def test_wayland_scaled_popup_fallback():
+    from turing_sim.main import _configure_qt_platform
+
+    env = {
+        "WAYLAND_DISPLAY": "wayland-1",
+        "DISPLAY": ":0",
+        "QT_QPA_PLATFORM": "wayland;xcb",
+        "QT_SCALE_FACTOR": "1.5",
+    }
+    _configure_qt_platform(env)
+    assert env["QT_QPA_PLATFORM"] == "xcb"
+
+    offscreen_env = {
+        "WAYLAND_DISPLAY": "wayland-1",
+        "DISPLAY": ":0",
+        "QT_QPA_PLATFORM": "offscreen",
+        "QT_SCALE_FACTOR": "1.5",
+    }
+    _configure_qt_platform(offscreen_env)
+    assert offscreen_env["QT_QPA_PLATFORM"] == "offscreen"
