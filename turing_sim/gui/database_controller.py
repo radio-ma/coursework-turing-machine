@@ -67,7 +67,8 @@ class DatabaseController:
         bh.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         bh.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         bh.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        bh.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
+        bh.setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
+        bh.setSectionResizeMode(6, QHeaderView.ResizeMode.ResizeToContents)
 
         ah = self._ui.activityTable.horizontalHeader()
         ah.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
@@ -223,11 +224,12 @@ class DatabaseController:
                 item.algorithm_name,
                 f"{item.input_word or 'λ'} → {item.output_word or 'λ'}",
                 str(item.steps),
-                item.created_at,
+                item.notes or "—",
+                item.created_at.replace("T", " ")[:19],
             ]
             for col, val in enumerate(cells):
                 cell = QTableWidgetItem(val)
-                if col in (0, 4, 5):
+                if col in (0, 4, 6):
                     cell.setTextAlignment(
                         Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter
                     )

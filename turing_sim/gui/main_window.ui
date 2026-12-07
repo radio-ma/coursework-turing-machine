@@ -840,7 +840,7 @@
                 <item>
                  <widget class="QPushButton" name="replotBtn">
                   <property name="text">
-                   <string>Пересчитать график (ProcessPool)</string>
+                   <string>Пересчитать график</string>
                   </property>
                  </widget>
                 </item>
@@ -1114,6 +1114,11 @@
                 <column>
                  <property name="text">
                   <string>Шаги</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Комментарий</string>
                  </property>
                 </column>
                 <column>

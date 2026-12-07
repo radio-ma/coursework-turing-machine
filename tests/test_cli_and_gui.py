@@ -89,10 +89,13 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     assert win.sim_ctrl.machine.tape.content() == "1111"
     assert win.ui.traceTable.rowCount() == 4
 
-    # Сохраняем метку в БД через GUI и проверяем «Последнее удаление»
+    # Сохраняем метку в БД через GUI (вместе с комментарием) и проверяем «Последнее удаление»
     win.ui.bookmarkLabelEdit.setText("GUI тест 111->1111")
+    win.ui.bookmarkNotesEdit.setText("Заметка к тесту")
     win.db_ctrl.save_current_bookmark()
     assert win.ui.bookmarksTable.rowCount() == 6
+    assert win.ui.bookmarksTable.columnCount() == 7
+    assert win.ui.bookmarksTable.item(0, 5).text() == "Заметка к тесту"
 
     # Переключаемся на палиндром и проверяем загрузку сохранённой метки назад
     win.ui.presetCombo.setCurrentIndex(3)
