@@ -321,4 +321,42 @@ QComboBoxPrivateContainer {
     background-color: #ffffff;
     border: 1px solid #cbd5e1;
 }
+
+QListView#comboOverlayList {
+    background-color: #ffffff;
+    border: 1px solid #d2dae6;
+    border-radius: 9px;
+    padding: 4px;
+    color: #1f2937;
+    outline: 0;
+}
+
+QListView#comboOverlayList::item {
+    min-height: 26px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: #1f2937;
+    background-color: transparent;
+}
+
+QListView#comboOverlayList::item:hover,
+QListView#comboOverlayList::item:selected {
+    background-color: #ecf2f9;
+    color: #35588c;
+}
+
+QPushButton#algoInfoBtn {
+    background-color: #ecf2f9;
+    border: 1px solid #d5e2f2;
+    border-radius: 8px;
+    color: #35588c;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 0px;
+}
+
+QPushButton#algoInfoBtn:hover:enabled {
+    background-color: #dfeaf7;
+    border-color: #b8cde8;
+}
 """.replace("__CHEVRON_DOWN__", _CHEVRON_DOWN_URL)

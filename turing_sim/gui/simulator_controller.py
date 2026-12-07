@@ -28,6 +28,7 @@ from turing_sim.core import (
     get_presets,
 )
 from turing_sim.database import SavedBookmark
+from turing_sim.gui.combo_overlay import enable_inwindow_combo
 from turing_sim.gui.tape_widget import TapeWidget
 from turing_sim.gui.ui_mainwindow import Ui_MainWindow
 
@@ -71,6 +72,8 @@ class SimulatorController:
 
     def _configure_tables_and_combos(self) -> None:
         self._ui.sampleCombo.setMinimumWidth(148)
+        enable_inwindow_combo(self._ui.presetCombo)
+        enable_inwindow_combo(self._ui.sampleCombo)
         for key, item in self._presets.items():
             self._ui.presetCombo.addItem(item.title, key)
 
@@ -82,6 +85,7 @@ class SimulatorController:
     def _connect_signals(self) -> None:
         ui = self._ui
         ui.presetCombo.currentIndexChanged.connect(self._on_preset_changed)
+        ui.algoInfoBtn.clicked.connect(self.show_algorithm_info)
         ui.inputEdit.returnPressed.connect(self.apply_input_and_reset)
         ui.sampleCombo.activated.connect(self._on_sample_chosen)
         ui.loadBtn.clicked.connect(self.apply_input_and_reset)
@@ -126,6 +130,7 @@ class SimulatorController:
             table.setItem(row, col, item)
 
         dir_combo = QComboBox()
+        enable_inwindow_combo(dir_combo)
         for d in (Direction.RIGHT, Direction.LEFT, Direction.STAY):
             dir_combo.addItem(f"{d.value} ({d.label_ru})", d.value)
         idx = dir_combo.findData(rule.direction.value)
@@ -136,14 +141,38 @@ class SimulatorController:
         comment_item = QTableWidgetItem(rule.comment)
         table.setItem(row, 5, comment_item)
 
+    def show_algorithm_info(self) -> None:
+        """Показать всплывающее окно с пояснением и сложностью выбранного алгоритма."""
+        preset = self._presets.get(self.current_preset_key)
+        if preset is not None:
+            alpha = ", ".join(preset.program.input_alphabet) or "любые"
+            body = (
+                f"<b>{preset.title}</b><br><br>"
+                f"{preset.program.description}<br><br>"
+                f"<b>Кратко:</b> {preset.short_description}<br>"
+                f"<b>Оценка сложности:</b> {preset.expected_complexity}<br>"
+                f"<b>Входной алфавит Σ:</b> {{{alpha}}}<br>"
+                f"<b>Количество правил δ:</b> {len(preset.program)}"
+            )
+            title = f"Справка: {preset.title}"
+        else:
+            prog = self._current_program
+            body = (
+                f"<b>{prog.name}</b><br><br>"
+                f"{prog.description or 'Пользовательская таблица переходов.'}<br><br>"
+                f"<b>Количество правил δ:</b> {len(prog)}"
+            )
+            title = f"Справка: {prog.name}"
+        QMessageBox.information(self._parent, title, body)
+
     def _load_preset_by_key(self, key: str) -> None:
         self.stop_autoplay()
         preset = self._presets[key]
         self.current_preset_key = key
         self._current_program = preset.program
 
-        self._ui.descLabel.setText(
-            f"{preset.short_description}   •   {preset.expected_complexity}"
+        self._ui.algoInfoBtn.setToolTip(
+            f"{preset.short_description}\nСложность: {preset.expected_complexity}"
         )
         self._ui.sampleCombo.clear()
         for sample in preset.sample_inputs:
@@ -171,14 +200,7 @@ class SimulatorController:
         self._suppress_preset_signal = True
         if combo_idx >= 0:
             self._ui.presetCombo.setCurrentIndex(combo_idx)
-            preset = self._presets[bookmark.preset_key]
-            self._ui.descLabel.setText(
-                f"{preset.short_description}   •   Метка из БД: «{bookmark.label}»"
-            )
-        else:
-            self._ui.descLabel.setText(
-                f"{program.description or program.name}   •   Метка из БД: «{bookmark.label}»"
-            )
+        self._ui.algoInfoBtn.setToolTip(program.description or program.name)
         self._suppress_preset_signal = False
 
         self._ui.inputEdit.setText(bookmark.input_word)
@@ -407,7 +429,7 @@ class SimulatorController:
             program = TuringProgram.load_json(Path(path))
             self._current_program = program
             self.current_preset_key = "custom"
-            self._ui.descLabel.setText(program.description or program.name)
+            self._ui.algoInfoBtn.setToolTip(program.description or program.name)
             self._populate_rules_table(program)
             self.machine = TuringMachine(program, initial_input=self._ui.inputEdit.text().strip())
             self._halt_logged = False

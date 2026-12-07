@@ -13,6 +13,7 @@ from turing_sim.core import (
     measure_all_presets_parallel,
     measure_complexity_curve,
 )
+from turing_sim.gui.combo_overlay import enable_inwindow_combo
 from turing_sim.gui.ui_mainwindow import Ui_MainWindow
 
 
@@ -30,6 +31,7 @@ class TraceController:
         th.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         th.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
 
+        enable_inwindow_combo(self._ui.complexityAlgoCombo)
         self._ui.complexityAlgoCombo.addItem("Все алгоритмы (параллельный расчёт)", "all")
         for key, item in self._presets.items():
             self._ui.complexityAlgoCombo.addItem(item.title, key)

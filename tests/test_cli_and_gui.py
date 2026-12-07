@@ -65,7 +65,7 @@ def test_cli_commands_and_db(capsys, tmp_path, monkeypatch):
     assert cli_main(["run", "--algo", "bitwise_inversion", "--input", "102"]) == 2
 
 
-def test_gui_main_window_ui_animation_and_db(qapp, tmp_path):
+def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     from turing_sim.gui.main_window import MainWindow
 
     db_cfg = DatabaseConfig(backend="sqlite", dsn=str(tmp_path / "gui_test.db"))
@@ -107,6 +107,20 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path):
 
     win.db_ctrl.delete_last_bookmark()
     assert win.ui.bookmarksTable.rowCount() == 5
+
+    # Проверка кнопки справки алгоритма и внутриоконного выпадающего списка QComboBox
+    win.show()
+    win.ui.sampleCombo._overlay_manager.show_overlay()
+    assert win.ui.sampleCombo._overlay_manager._popup.isVisible()
+    win.ui.sampleCombo._overlay_manager.hide_overlay()
+
+    from PySide6.QtWidgets import QMessageBox
+
+    seen_info = []
+    monkeypatch.setattr(QMessageBox, "information", lambda parent, title, text: seen_info.append((title, text)))
+    win.ui.algoInfoBtn.click()
+    assert len(seen_info) == 1
+    assert "Унарный инкремент" in seen_info[0][0]
 
     # Проверка ошибки валидации алфавита
     win.ui.inputEdit.setText("abc")
