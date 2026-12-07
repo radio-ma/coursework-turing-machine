@@ -206,6 +206,11 @@ class SimulatorController:
         self._suppress_preset_signal = True
         if combo_idx >= 0:
             self._ui.presetCombo.setCurrentIndex(combo_idx)
+        if bookmark.preset_key in self._presets:
+            preset = self._presets[bookmark.preset_key]
+            self._ui.sampleCombo.clear()
+            for sample in preset.sample_inputs:
+                self._ui.sampleCombo.addItem(f"Пример: {sample or 'λ'}", sample)
         self._ui.algoInfoBtn.setToolTip(program.description or program.name)
         self._suppress_preset_signal = False
 

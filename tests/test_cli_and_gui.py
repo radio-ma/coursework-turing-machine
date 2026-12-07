@@ -108,13 +108,38 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     win.db_ctrl.delete_last_bookmark()
     assert win.ui.bookmarksTable.rowCount() == 5
 
-    # Проверка кнопки справки алгоритма и внутриоконного выпадающего списка QComboBox
-    win.show()
-    win.ui.sampleCombo._overlay_manager.show_overlay()
-    assert win.ui.sampleCombo._overlay_manager._popup.isVisible()
-    win.ui.sampleCombo._overlay_manager.hide_overlay()
+    # Проверка реального клика мышью по QComboBox, оверлею списка, меню и кнопке '?'
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QMessageBox
 
-    # Проверка внутриоконного выпадающего меню верхнего QMenuBar и иконок ленты
+    win.show()
+    qapp.processEvents()
+
+    # Клик по sampleCombo открывает белый оверлей, клик по 2-му пункту меняет ввод
+    QTest.mouseClick(win.ui.sampleCombo, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    popup = win.ui.sampleCombo._overlay_manager._popup
+    assert popup is not None and popup.isVisible()
+    idx_item = win.ui.sampleCombo.model().index(1, 0)
+    rect_item = popup.visualRect(idx_item)
+    QTest.mouseClick(popup.viewport(), Qt.MouseButton.LeftButton, pos=rect_item.center())
+    qapp.processEvents()
+    assert not popup.isVisible()
+    assert win.ui.sampleCombo.currentIndex() == 1
+    assert win.ui.inputEdit.text() == "1"
+
+    # Клик по presetCombo меняет алгоритм на второй (Унарное сложение)
+    QTest.mouseClick(win.ui.presetCombo, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    p_popup = win.ui.presetCombo._overlay_manager._popup
+    assert p_popup is not None and p_popup.isVisible()
+    p_rect = p_popup.visualRect(win.ui.presetCombo.model().index(1, 0))
+    QTest.mouseClick(p_popup.viewport(), Qt.MouseButton.LeftButton, pos=p_rect.center())
+    qapp.processEvents()
+    assert win.sim_ctrl.current_preset_key == "unary_addition"
+
+    # Проверка внутриоконного выпадающего меню верхнего QMenuBar и клика по пункту
     first_menu_action = win.menuBar().actions()[0]
     win.menuBar()._overlay_manager.show_menu_for_action(first_menu_action)
     assert win.menuBar()._overlay_manager._frame.isVisible()
@@ -123,13 +148,11 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     assert not win.ui.viewRightBtn.icon().isNull()
     assert win.ui.brandMark.text() == "МТ"
 
-    from PySide6.QtWidgets import QMessageBox
-
     seen_info = []
     monkeypatch.setattr(QMessageBox, "information", lambda parent, title, text: seen_info.append((title, text)))
     win.ui.algoInfoBtn.click()
     assert len(seen_info) == 1
-    assert "Унарный инкремент" in seen_info[0][0]
+    assert "Унарное сложение" in seen_info[0][0]
 
     # Проверка ошибки валидации алфавита
     win.ui.inputEdit.setText("abc")

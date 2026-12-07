@@ -19,6 +19,13 @@ from PySide6.QtWidgets import (
 )
 
 
+def _event_global_pos(event: QEvent) -> QPoint:
+    gp = getattr(event, "globalPosition", None)
+    if gp is not None:
+        return gp().toPoint()
+    return QCursor.pos()
+
+
 def _attach_soft_shadow(widget: QWidget) -> None:
     shadow = QGraphicsDropShadowEffect(widget)
     shadow.setBlurRadius(18)
@@ -137,15 +144,14 @@ class _ComboOverlayManager(QObject):
             return False
 
         if self._popup is not None and self._popup.isVisible():
+            if not isinstance(watched, QWidget):
+                return False
             if etype == QEvent.Type.MouseButtonPress:
-                if isinstance(watched, QWidget):
-                    if (
-                        watched is self._popup
-                        or self._popup.isAncestorOf(watched)
-                        or watched is self._combo
-                        or self._combo.isAncestorOf(watched)
-                    ):
-                        return False
+                gpos = _event_global_pos(event)
+                in_popup = self._popup.rect().contains(self._popup.mapFromGlobal(gpos))
+                in_combo = self._combo.rect().contains(self._combo.mapFromGlobal(gpos))
+                if in_popup or in_combo:
+                    return False
                 self.hide_overlay()
             elif etype in (QEvent.Type.WindowDeactivate, QEvent.Type.Resize):
                 if watched is self._combo.window():
@@ -278,15 +284,14 @@ class _MenuBarOverlayManager(QObject):
             return False
 
         if self._frame is not None and self._frame.isVisible():
+            if not isinstance(watched, QWidget):
+                return False
             if etype == QEvent.Type.MouseButtonPress:
-                if isinstance(watched, QWidget):
-                    if (
-                        watched is self._frame
-                        or self._frame.isAncestorOf(watched)
-                        or watched is self._menubar
-                        or self._menubar.isAncestorOf(watched)
-                    ):
-                        return False
+                gpos = _event_global_pos(event)
+                in_frame = self._frame.rect().contains(self._frame.mapFromGlobal(gpos))
+                in_bar = self._menubar.rect().contains(self._menubar.mapFromGlobal(gpos))
+                if in_frame or in_bar:
+                    return False
                 self.hide_menu()
             elif etype == QEvent.Type.KeyPress:
                 if getattr(event, "key", lambda: None)() == Qt.Key.Key_Escape:
