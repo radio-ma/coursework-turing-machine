@@ -1,0 +1,147 @@
+{
+  "name": "Проверка скобок (Y / N)",
+  "description": "Проверяет правильность расстановки круглых скобок: для каждой самой левой ')' ищет ближайшую '(' слева и помечает обе символом 'X'. Если все скобки сошлись в пары, выводит 'Y', иначе очищает ленту и выводит 'N'.",
+  "blank": "_",
+  "initial_state": "q0",
+  "accept_states": ["qf"],
+  "input_alphabet": ["(", ")"],
+  "default_input": "(())()",
+  "rules": [
+    {
+      "state": "q0",
+      "read": "(",
+      "write": "(",
+      "direction": "R",
+      "next_state": "q0",
+      "comment": "Пропускаем '(' в поиске самой левой ')'"
+    },
+    {
+      "state": "q0",
+      "read": "X",
+      "write": "X",
+      "direction": "R",
+      "next_state": "q0",
+      "comment": "Пропускаем уже сопоставленные скобки 'X'"
+    },
+    {
+      "state": "q0",
+      "read": ")",
+      "write": "X",
+      "direction": "L",
+      "next_state": "q_find_open",
+      "comment": "Нашли ')' — помечаем как 'X' и ищем пару '(' слева"
+    },
+    {
+      "state": "q0",
+      "read": "_",
+      "write": "_",
+      "direction": "L",
+      "next_state": "q_check_clean",
+      "comment": "Скобок ')' больше нет — проверяем отсутствие лишних '('"
+    },
+    {
+      "state": "q_find_open",
+      "read": "X",
+      "write": "X",
+      "direction": "L",
+      "next_state": "q_find_open",
+      "comment": "Пропускаем зачёркнутые скобки влево"
+    },
+    {
+      "state": "q_find_open",
+      "read": "(",
+      "write": "X",
+      "direction": "R",
+      "next_state": "q0",
+      "comment": "Нашли парную '(' — помечаем 'X' и ищем следующую ')'"
+    },
+    {
+      "state": "q_find_open",
+      "read": "_",
+      "write": "_",
+      "direction": "R",
+      "next_state": "q_fail_clear",
+      "comment": "Лишняя ')' без пары слева — ошибка баланса"
+    },
+    {
+      "state": "q_check_clean",
+      "read": "X",
+      "write": "_",
+      "direction": "L",
+      "next_state": "q_check_clean",
+      "comment": "Стираем отработанные метки 'X'"
+    },
+    {
+      "state": "q_check_clean",
+      "read": "(",
+      "write": "_",
+      "direction": "L",
+      "next_state": "q_fail_left",
+      "comment": "Найдена незакрытая '(' — очищаем остаток и выводим 'N'"
+    },
+    {
+      "state": "q_check_clean",
+      "read": "_",
+      "write": "Y",
+      "direction": "N",
+      "next_state": "qf",
+      "comment": "Все скобки сбалансированы — итог 'Y'"
+    },
+    {
+      "state": "q_fail_left",
+      "read": "X",
+      "write": "_",
+      "direction": "L",
+      "next_state": "q_fail_left",
+      "comment": "Стираем 'X' при движении влево"
+    },
+    {
+      "state": "q_fail_left",
+      "read": "(",
+      "write": "_",
+      "direction": "L",
+      "next_state": "q_fail_left",
+      "comment": "Стираем оставшиеся '(' при движении влево"
+    },
+    {
+      "state": "q_fail_left",
+      "read": "_",
+      "write": "N",
+      "direction": "N",
+      "next_state": "qf",
+      "comment": "Записываем 'N' (скобки не сбалансированы)"
+    },
+    {
+      "state": "q_fail_clear",
+      "read": "X",
+      "write": "_",
+      "direction": "R",
+      "next_state": "q_fail_clear",
+      "comment": "Стираем 'X' при проходе вправо"
+    },
+    {
+      "state": "q_fail_clear",
+      "read": "(",
+      "write": "_",
+      "direction": "R",
+      "next_state": "q_fail_clear",
+      "comment": "Стираем '(' при проходе вправо"
+    },
+    {
+      "state": "q_fail_clear",
+      "read": ")",
+      "write": "_",
+      "direction": "R",
+      "next_state": "q_fail_clear",
+      "comment": "Стираем ')' при проходе вправо"
+    },
+    {
+      "state": "q_fail_clear",
+      "read": "_",
+      "write": "N",
+      "direction": "N",
+      "next_state": "qf",
+      "comment": "Записываем 'N' (скобки не сбалансированы)"
+    }
+  ]
+}

@@ -176,7 +176,17 @@ def test_gui_main_window_ui_animation_and_db(qapp, tmp_path, monkeypatch):
     assert len(seen_info) == 1
     assert "Унарное сложение" in seen_info[0][0]
 
-    # Проверка ошибки валидации алфавита
+    # Проверка загрузки внешнего JSON-файла со скобками прямо в GUI
+    from pathlib import Path
+
+    parenh_json = Path(__file__).resolve().parents[1] / "examples" / "balanced_parentheses.json"
+    win.sim_ctrl.load_program_file(parenh_json)
+    assert win.ui.inputEdit.text() == "(())()"
+    win.sim_ctrl.run_to_end()
+    assert win.sim_ctrl.machine.tape.content() == "Y"
+
+    # Проверка ошибки валидации алфавита (восстанавливаем пресет с Σ={'1', '*'})
+    win.ui.presetCombo.setCurrentIndex(4)
     win.ui.inputEdit.setText("abc")
     win.sim_ctrl.apply_input_and_reset()
     assert "не входит в входной алфавит" in win.ui.simFeedbackLabel.text()

@@ -447,28 +447,41 @@ class SimulatorController:
         return item.text().strip() if item is not None else ""
 
     def import_json(self) -> None:
+        examples_dir = Path(__file__).resolve().parents[2] / "examples"
+        start_dir = str(examples_dir) if examples_dir.is_dir() else ""
         path, _ = QFileDialog.getOpenFileName(
-            self._parent, "Импорт программы МТ (JSON)", "", "JSON files (*.json)"
+            self._parent, "Импорт программы МТ (JSON)", start_dir, "JSON files (*.json)"
         )
         if not path:
             return
         try:
-            program = TuringProgram.load_json(Path(path))
-            self._current_program = program
-            self.current_preset_key = "custom"
-            self._ui.algoInfoBtn.setToolTip(program.description or program.name)
-            self._populate_rules_table(program)
-            self.machine = TuringMachine(program, initial_input=self._ui.inputEdit.text().strip())
-            self._halt_logged = False
-            self._last_error = ""
-            self._set_feedback(f"Загружена программа «{program.name}».", "success")
-            self._refresh_view(animate=False)
-            self._on_status(f"Импортирован файл {Path(path).name}")
-            self._on_log_event(
-                "json_imported", f"Импорт программы «{program.name}» ({len(program)} правил)"
-            )
+            self.load_program_file(Path(path))
         except Exception as exc:
             QMessageBox.critical(self._parent, "Ошибка импорта", str(exc))
+
+    def load_program_file(self, file_path: Path) -> None:
+        """Загрузить внешнюю программу МТ из JSON-файла в симулятор."""
+        self.stop_autoplay()
+        program = TuringProgram.load_json(file_path)
+        self._current_program = program
+        self.current_preset_key = "custom"
+        self._ui.algoInfoBtn.setToolTip(program.description or program.name)
+
+        initial_word = program.default_input
+        self._ui.inputEdit.setText(initial_word)
+        self._ui.sampleCombo.clear()
+        self._ui.sampleCombo.addItem(f"Пример: {initial_word or 'λ'}", initial_word)
+
+        self._populate_rules_table(program)
+        self.machine = TuringMachine(program, initial_input=initial_word)
+        self._halt_logged = False
+        self._last_error = ""
+        self._set_feedback(f"Загружена программа «{program.name}».", "success")
+        self._refresh_view(animate=False)
+        self._on_status(f"Импортирован файл {file_path.name}")
+        self._on_log_event(
+            "json_imported", f"Импорт программы «{program.name}» ({len(program)} правил)"
+        )
 
     def export_json(self) -> None:
         path, _ = QFileDialog.getSaveFileName(

@@ -1,9 +1,12 @@
 """Тесты пяти классических алгоритмов Машины Тьюринга и оценки сложности."""
 
+from pathlib import Path
+
 import pytest
 
 from turing_sim.core import (
     TuringMachine,
+    TuringProgram,
     ValidationError,
     get_presets,
     measure_all_presets_parallel,
@@ -107,3 +110,25 @@ def test_input_alphabet_validation_and_parallel_complexity():
     curves = measure_all_presets_parallel(sizes=(1, 2, 4), workers=2)
     assert set(curves.keys()) == set(get_presets().keys())
     assert len(curves["unary_multiplication"]) == 3
+
+
+@pytest.mark.parametrize(
+    "inp,expected",
+    [
+        ("", "Y"),
+        ("()", "Y"),
+        ("(())()", "Y"),
+        ("((()())())", "Y"),
+        ("(", "N"),
+        (")", "N"),
+        (")(", "N"),
+        ("(()", "N"),
+        ("())", "N"),
+        ("(()))(", "N"),
+    ],
+)
+def test_external_balanced_parentheses_json(inp, expected):
+    json_path = Path(__file__).resolve().parents[1] / "examples" / "balanced_parentheses.json"
+    prog = TuringProgram.load_json(json_path)
+    res = TuringMachine(prog, inp).run()
+    assert res.final_output == expected
