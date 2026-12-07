@@ -455,6 +455,9 @@
                   <property name="text">
                    <string>Сброс</string>
                   </property>
+                  <property name="variant" stdset="0">
+                   <string>danger-solid</string>
+                  </property>
                  </widget>
                 </item>
                 <item>
@@ -489,10 +492,16 @@
                 </item>
                 <item>
                  <widget class="QSlider" name="speedSlider">
+                  <property name="minimumSize">
+                   <size>
+                    <width>110</width>
+                    <height>26</height>
+                   </size>
+                  </property>
                   <property name="maximumSize">
                    <size>
-                    <width>120</width>
-                    <height>16777215</height>
+                    <width>126</width>
+                    <height>26</height>
                    </size>
                   </property>
                   <property name="minimum">

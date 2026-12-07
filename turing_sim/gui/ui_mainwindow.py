@@ -281,7 +281,8 @@ class Ui_MainWindow(object):
 
         self.speedSlider = QSlider(self.tapeCard)
         self.speedSlider.setObjectName(u"speedSlider")
-        self.speedSlider.setMaximumSize(QSize(120, 16777215))
+        self.speedSlider.setMinimumSize(QSize(110, 26))
+        self.speedSlider.setMaximumSize(QSize(126, 26))
         self.speedSlider.setMinimum(80)
         self.speedSlider.setMaximum(900)
         self.speedSlider.setValue(280)
@@ -758,6 +759,7 @@ class Ui_MainWindow(object):
         self.playBtn.setProperty(u"variant", QCoreApplication.translate("MainWindow", u"success", None))
         self.runAllBtn.setText(QCoreApplication.translate("MainWindow", u"\u0412\u044b\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0434\u043e \u043a\u043e\u043d\u0446\u0430", None))
         self.resetBtn.setText(QCoreApplication.translate("MainWindow", u"\u0421\u0431\u0440\u043e\u0441", None))
+        self.resetBtn.setProperty(u"variant", QCoreApplication.translate("MainWindow", u"danger-solid", None))
         self.quickSaveBookmarkBtn.setText(QCoreApplication.translate("MainWindow", u"\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043c\u0435\u0442\u043a\u0443", None))
         self.lblSpeed.setText(QCoreApplication.translate("MainWindow", u"\u0418\u043d\u0442\u0435\u0440\u0432\u0430\u043b:", None))
         self.speedValueLabel.setText(QCoreApplication.translate("MainWindow", u"280 \u043c\u0441", None))

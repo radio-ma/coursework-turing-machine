@@ -275,10 +275,32 @@ QPushButton[variant="danger"]:hover:enabled {
     background-color: #fdf0f0;
 }
 
+QPushButton[variant="danger-solid"] {
+    background-color: #c25555;
+    border-color: #c25555;
+    color: #ffffff;
+}
+
+QPushButton[variant="danger-solid"]:hover:enabled {
+    background-color: #aa4444;
+    border-color: #aa4444;
+}
+
+QSlider {
+    background-color: transparent;
+    min-height: 24px;
+    padding: 3px 0;
+}
+
 QSlider::groove:horizontal {
     border: none;
     height: 6px;
     background: #e4e8ef;
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal {
+    background: #9bb6dc;
     border-radius: 3px;
 }
 
