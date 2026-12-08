@@ -629,6 +629,10 @@ select {
     min-width: 124px;
 }
 
+.rules-card .data-table td:last-child {
+    min-width: 300px;
+}
+
 .empty-cell {
     text-align: center !important;
     color: var(--text-muted);

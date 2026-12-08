@@ -121,6 +121,14 @@ class SimulatorController:
 
     def _populate_rules_table(self, program: TuringProgram) -> None:
         table = self._ui.rulesTable
+        for row_idx in range(table.rowCount()):
+            widget = table.cellWidget(row_idx, 4)
+            if widget is not None:
+                table.removeCellWidget(row_idx, 4)
+                widget.hide()
+                widget.setParent(None)
+                widget.deleteLater()
+        table.setRowCount(0)
         table.setRowCount(len(program.rules))
         for row_idx, rule in enumerate(program.rules):
             self._set_rule_row(row_idx, rule)
@@ -465,6 +473,15 @@ class SimulatorController:
         program = TuringProgram.load_json(file_path)
         self._current_program = program
         self.current_preset_key = "custom"
+        self._suppress_preset_signal = True
+        custom_idx = self._ui.presetCombo.findData("custom")
+        if custom_idx >= 0:
+            self._ui.presetCombo.setItemText(custom_idx, program.name)
+        else:
+            self._ui.presetCombo.addItem(program.name, "custom")
+            custom_idx = self._ui.presetCombo.count() - 1
+        self._ui.presetCombo.setCurrentIndex(custom_idx)
+        self._suppress_preset_signal = False
         self._ui.algoInfoBtn.setToolTip(program.description or program.name)
 
         initial_word = program.default_input
