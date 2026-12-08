@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симулятор Машины Тьюринга — Веб-интерфейс</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./vendor/chart.umd.min.js" defer></script>
+    <script src="./app.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">МТ</span>
+            <div>
+                <h1 class="brand-title">Симулятор Машины Тьюринга</h1>
+                <p class="brand-subtitle">Одноленточная детерминированная модель • Веб-интерфейс</p>
+            </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Разделы симулятора">
+            <button type="button" class="nav-tab is-active" data-tab="simulator">Симулятор и правила</button>
+            <button type="button" class="nav-tab" data-tab="trace">Трассировка и сложность</button>
+            <button type="button" class="nav-tab" data-tab="database">Метки и журнал (БД)</button>
+        </nav>
+
+        <div class="topbar-actions">
+            <span class="badge badge-soft" id="dbBackendBadge">БД: подключение...</span>
+            <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">REST API</a>
+            <button type="button" class="btn btn-ghost" id="helpButton">Справка</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Вкладка 1: Симулятор и таблица переходов -->
+        <section class="tab-panel is-active" id="panel-simulator">
+            <div class="card">
+                <div class="toolbar-grid">
+                    <div class="field-inline algo-group">
+                        <label class="field-label" for="algoSelect">Алгоритм</label>
+                        <select id="algoSelect"></select>
+                        <button type="button" class="btn btn-icon" id="algoInfoBtn" title="Описание и сложность алгоритма">?</button>
+                        <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+                        <button type="button" class="btn btn-secondary" id="importJsonBtn">Импорт JSON</button>
+                        <button type="button" class="btn btn-secondary" id="exportJsonBtn">Экспорт JSON</button>
+                    </div>
+
+                    <div class="field-inline input-group">
+                        <label class="field-label" for="inputWord">Вход</label>
+                        <input type="text" id="inputWord" placeholder="Входное слово на ленте" autocomplete="off" spellcheck="false">
+                        <select id="sampleSelect" aria-label="Готовые примеры входных слов"></select>
+                        <button type="button" class="btn btn-primary" id="applyInputBtn">Загрузить на ленту</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Лента Машины Тьюринга и управление</h2>
+                        <p class="muted" id="programDesc">Загрузка программы...</p>
+                    </div>
+                    <div class="metrics-strip">
+                        <span class="metric-pill">Состояние: <strong id="stateBadge">q0</strong></span>
+                        <span class="metric-pill">Такт: <strong id="stepsBadge">0</strong></span>
+                        <span class="metric-pill">Головка: <strong id="headBadge">0</strong></span>
+                        <span class="metric-pill">Ширина: <strong id="spanBadge">1</strong></span>
+                        <span class="badge badge-soft" id="statusBadge">Готова к запуску</span>
+                    </div>
+                </div>
+
+                <div class="tape-bar">
+                    <button type="button" class="btn btn-icon" id="viewLeftBtn" title="Сдвинуть видимую область влево">◀</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="viewCenterBtn" title="Центрировать на головке">Центр</button>
+                    <div class="tape-strip" id="tapeStrip" role="region" aria-label="Ячейки ленты"></div>
+                    <button type="button" class="btn btn-icon" id="viewRightBtn" title="Сдвинуть видимую область вправо">▶</button>
+                </div>
+
+                <div class="transition-strip">
+                    <span class="muted">Последний переход:</span>
+                    <code id="lastTransitionCode">—</code>
+                    <span class="muted">Текущее содержимое ленты:</span>
+                    <code id="tapePreviewCode">_</code>
+                </div>
+
+                <div class="controls-row">
+                    <div class="controls-left">
+                        <button type="button" class="btn btn-secondary" id="backBtn">← Назад</button>
+                        <button type="button" class="btn btn-primary" id="stepBtn">Вперёд →</button>
+                        <button type="button" class="btn btn-secondary" id="playBtn">Автопуск</button>
+                        <button type="button" class="btn btn-secondary" id="runAllBtn">До конца</button>
+                        <button type="button" class="btn btn-danger-outline" id="resetBtn">Сброс</button>
+                    </div>
+
+                    <div class="controls-right">
+                        <label class="speed-control" for="speedSlider">
+                            <span>Задержка: <strong id="speedValueLabel">240 мс</strong></span>
+                            <input type="range" id="speedSlider" min="40" max="800" step="20" value="240">
+                        </label>
+                        <button type="button" class="btn btn-secondary" id="quickSaveBtn">★ В метки БД</button>
+                    </div>
+                </div>
+
+                <div class="feedback-banner" id="simFeedback" hidden></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Таблица переходов δ(q, s) → (q', s', D)</h2>
+                        <p class="muted">Редактируйте правила прямо в таблице и нажимайте «Применить правила». Строка последнего сработавшего перехода подсвечивается.</p>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-secondary" id="addRuleBtn">+ Правило</button>
+                        <button type="button" class="btn btn-secondary" id="delRuleBtn">− Удалить выбранные</button>
+                        <button type="button" class="btn btn-primary" id="applyRulesBtn">Применить правила</button>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data-table rules-table">
+                        <thead>
+                            <tr>
+                                <th class="col-check"><input type="checkbox" id="selectAllRules" aria-label="Выбрать все правила"></th>
+                                <th>Состояние q</th>
+                                <th>Читаем s</th>
+                                <th>Новое q'</th>
+                                <th>Пишем s'</th>
+                                <th>Движение D</th>
+                                <th>Комментарий</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rulesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Вкладка 2: Трассировка и сложность -->
+        <section class="tab-panel" id="panel-trace">
+            <div class="grid-two">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Журнал пошаговой трассировки</h2>
+                            <p class="muted" id="traceSummaryLabel">Выполнено шагов: 0</p>
+                        </div>
+                    </div>
+                    <div class="table-wrap table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Такт</th>
+                                    <th>Переход δ</th>
+                                    <th>Головка</th>
+                                    <th>Состояние ленты</th>
+                                </tr>
+                            </thead>
+                            <tbody id="traceTableBody">
+                                <tr><td colspan="4" class="empty-cell">Выполните один или несколько шагов симуляции.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Сравнительный анализ трудоёмкости T(n)</h2>
+                            <p class="muted">Замер числа шагов встроенных алгоритмов при росте длины входа n</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="recalcComplexityBtn">Пересчитать график</button>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="complexityChart"></canvas>
+                    </div>
+                    <div class="complexity-legend" id="complexitySummaryList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Вкладка 3: Метки и журнал БД -->
+        <section class="tab-panel" id="panel-database">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Сохранение метки текущего состояния в базу данных</h2>
+                        <p class="muted">Сохраняет таблицу переходов δ, входное слово, достигнутый такт и комментарий</p>
+                    </div>
+                </div>
+                <form id="saveBookmarkForm" class="bookmark-form" novalidate>
+                    <input type="text" id="bookmarkLabelInput" maxlength="120" placeholder="Название метки (например: Проверка скобок шаг 12)" required>
+                    <input type="text" id="bookmarkNotesInput" maxlength="500" placeholder="Комментарий (необязательно)">
+                    <button type="submit" class="btn btn-primary">Сохранить метку</button>
+                </form>
+                <div class="feedback-banner" id="dbFeedback" hidden></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Сохранённые метки</h2>
+                        <p class="muted">Выберите метку и нажмите «Загрузить на ленту», чтобы вернуться ровно к сохранённому шагу</p>
+                    </div>
+                    <div class="btn-group">
+                        <input type="search" id="bookmarkSearchInput" class="search-input" placeholder="Поиск метки...">
+                        <select id="bookmarkAlgoFilter" aria-label="Фильтр по алгоритму">
+                            <option value="Все алгоритмы">Все алгоритмы</option>
+                        </select>
+                        <button type="button" class="btn btn-primary" id="loadBookmarkBtn">Загрузить на ленту</button>
+                        <button type="button" class="btn btn-danger-outline" id="deleteBookmarkBtn">Удалить</button>
+                        <button type="button" class="btn btn-danger-outline" id="deleteLastBookmarkBtn">Удалить последнюю</button>
+                        <button type="button" class="btn btn-secondary" id="refreshDbBtn">Обновить</button>
+                    </div>
+                </div>
+                <div class="table-wrap table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Метка</th>
+                                <th>Комментарий</th>
+                                <th>Алгоритм</th>
+                                <th>Вход → Итог</th>
+                                <th>Шаги</th>
+                                <th>Сохранено</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookmarksTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Журнал действий пользователя</h2>
+                        <p class="muted">История операций, записанная в базу данных</p>
+                    </div>
+                </div>
+                <div class="table-wrap table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Время</th>
+                                <th>Событие</th>
+                                <th>Описание</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Модальное окно справки / информации об алгоритме -->
+<div class="modal-backdrop" id="infoModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+        <div class="modal-header">
+            <h3 id="infoModalTitle">Справка</h3>
+            <button type="button" class="btn btn-icon" id="infoModalClose" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="modal-body" id="infoModalBody"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="infoModalOk">Понятно</button>
+        </div>
+    </div>
+</div>
+</body>
+</html>

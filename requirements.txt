@@ -1,5 +1,9 @@
+fastapi==0.165.2
+httpx==0.29.0
 matplotlib==3.11.2
 psycopg[binary]==3.3.9
+pydantic==2.14.4
 PySide6==6.12.1
 pytest==9.2.0
 python-dotenv==1.2.4
+uvicorn[standard]==0.56.0

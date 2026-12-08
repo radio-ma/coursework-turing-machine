@@ -16,9 +16,24 @@ services:
       timeout: 5s
       retries: 5
 
+  web:
+    build: .
+    container_name: turing-sim-web
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["python", "-m", "turing_sim.web_main"]
+    ports:
+      - "127.0.0.1:${TURING_WEB_PORT:-8000}:8000"
+    environment:
+      TURING_WEB_HOST: "0.0.0.0"
+      TURING_WEB_PORT: "8000"
+      TURING_DATABASE_URL: postgresql://${TURING_DB_USER:-turing_user}:${TURING_DB_PASSWORD:-turing_pass}@db:5432/${TURING_DB_NAME:-turing_sim}
+
   app:
     build: .
     container_name: turing-sim-cli
+    profiles: ["cli"]
     depends_on:
       db:
         condition: service_healthy
