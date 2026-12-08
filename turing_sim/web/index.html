@@ -3,132 +3,119 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Симулятор Машины Тьюринга — Веб-интерфейс</title>
+    <title>Симулятор Машины Тьюринга</title>
     <link rel="stylesheet" href="./style.css">
     <script src="./vendor/chart.umd.min.js" defer></script>
     <script src="./app.js" defer></script>
 </head>
 <body>
 <div class="app-shell">
-    <header class="topbar">
+    <!-- Верхняя полоса меню и шапка, как в десктопном окне -->
+    <div class="menubar">
+        <div class="menubar-group">
+            <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+            <button type="button" class="menu-btn" id="importJsonBtn">Импортировать программу (.json)...</button>
+            <button type="button" class="menu-btn" id="exportJsonBtn">Экспортировать программу (.json)...</button>
+            <button type="button" class="menu-btn" id="helpButton">Краткая справка</button>
+            <button type="button" class="menu-btn" id="aboutButton">О программе</button>
+            <a class="menu-btn" href="/docs" target="_blank" rel="noopener">REST API</a>
+        </div>
+    </div>
+
+    <header class="header-banner">
         <div class="brand">
-            <span class="brand-mark" aria-hidden="true">МТ</span>
-            <div>
-                <h1 class="brand-title">Симулятор Машины Тьюринга</h1>
-                <p class="brand-subtitle">Одноленточная детерминированная модель • Веб-интерфейс</p>
-            </div>
+            <div class="brand-mark" aria-hidden="true">МТ</div>
+            <h1 class="app-title">Машина Тьюринга</h1>
         </div>
-
-        <nav class="nav-tabs" aria-label="Разделы симулятора">
-            <button type="button" class="nav-tab is-active" data-tab="simulator">Симулятор и правила</button>
-            <button type="button" class="nav-tab" data-tab="trace">Трассировка и сложность</button>
-            <button type="button" class="nav-tab" data-tab="database">Метки и журнал (БД)</button>
-        </nav>
-
-        <div class="topbar-actions">
-            <span class="badge badge-soft" id="dbBackendBadge">БД: подключение...</span>
-            <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener">REST API</a>
-            <button type="button" class="btn btn-ghost" id="helpButton">Справка</button>
-        </div>
+        <div class="db-status-pill" id="dbBackendBadge">БД: подключение...</div>
     </header>
 
-    <main class="container">
-        <!-- Вкладка 1: Симулятор и таблица переходов -->
-        <section class="tab-panel is-active" id="panel-simulator">
-            <div class="card">
-                <div class="toolbar-grid">
-                    <div class="field-inline algo-group">
-                        <label class="field-label" for="algoSelect">Алгоритм</label>
-                        <select id="algoSelect"></select>
-                        <button type="button" class="btn btn-icon" id="algoInfoBtn" title="Описание и сложность алгоритма">?</button>
-                        <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
-                        <button type="button" class="btn btn-secondary" id="importJsonBtn">Импорт JSON</button>
-                        <button type="button" class="btn btn-secondary" id="exportJsonBtn">Экспорт JSON</button>
-                    </div>
+    <main class="body-container">
+        <nav class="tab-bar" aria-label="Разделы симулятора">
+            <button type="button" class="tab-item is-active" data-tab="simulator">Симулятор и правила</button>
+            <button type="button" class="tab-item" data-tab="trace">Трассировка и сложность</button>
+            <button type="button" class="tab-item" data-tab="database">Метки и журнал (БД)</button>
+        </nav>
 
-                    <div class="field-inline input-group">
-                        <label class="field-label" for="inputWord">Вход</label>
-                        <input type="text" id="inputWord" placeholder="Входное слово на ленте" autocomplete="off" spellcheck="false">
-                        <select id="sampleSelect" aria-label="Готовые примеры входных слов"></select>
-                        <button type="button" class="btn btn-primary" id="applyInputBtn">Загрузить на ленту</button>
-                    </div>
+        <!-- Вкладка 1: Симулятор и правила -->
+        <section class="tab-panel is-active" id="panel-simulator">
+            <div class="card top-card">
+                <div class="preset-row">
+                    <label class="muted-label" for="algoSelect">Алгоритм:</label>
+                    <select id="algoSelect" class="combo-grow"></select>
+                    <button type="button" class="algo-info-btn" id="algoInfoBtn" title="Пояснение и оценка сложности алгоритма">?</button>
+
+                    <label class="muted-label" for="inputWord">Входное слово:</label>
+                    <input type="text" id="inputWord" class="input-grow" placeholder="Введите строку символов или выберите пример" autocomplete="off" spellcheck="false">
+                    <select id="sampleSelect" class="sample-combo" aria-label="Примеры входных слов"></select>
+                    <button type="button" class="btn btn-primary" id="applyInputBtn">Загрузить на ленту</button>
                 </div>
             </div>
 
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2>Лента Машины Тьюринга и управление</h2>
-                        <p class="muted" id="programDesc">Загрузка программы...</p>
-                    </div>
-                    <div class="metrics-strip">
-                        <span class="metric-pill">Состояние: <strong id="stateBadge">q0</strong></span>
-                        <span class="metric-pill">Такт: <strong id="stepsBadge">0</strong></span>
-                        <span class="metric-pill">Головка: <strong id="headBadge">0</strong></span>
-                        <span class="metric-pill">Ширина: <strong id="spanBadge">1</strong></span>
-                        <span class="badge badge-soft" id="statusBadge">Готова к запуску</span>
+            <div class="card tape-card">
+                <div class="tape-header-row">
+                    <h2 class="section-title">Лента Машины Тьюринга</h2>
+                    <span class="status-badge is-state" id="statusBadge">Готова к запуску</span>
+                    <span class="metrics-label" id="metricsLabel">Шаг: 0 • Головка: 0 • Состояние: q0</span>
+
+                    <div class="tape-nav-btns">
+                        <button type="button" class="btn btn-nav-icon" id="viewLeftBtn" title="Сдвинуть просмотр ленты влево" aria-label="Сдвинуть влево">
+                            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                                <path d="M14 9H4.5M4.5 9L8.5 5M4.5 9L8.5 13" stroke="#35588c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <button type="button" class="btn" id="viewCenterBtn">К головке</button>
+                        <button type="button" class="btn btn-nav-icon" id="viewRightBtn" title="Сдвинуть просмотр ленты вправо" aria-label="Сдвинуть вправо">
+                            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                                <path d="M4 9H13.5M13.5 9L9.5 5M13.5 9L9.5 13" stroke="#35588c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
 
-                <div class="tape-bar">
-                    <button type="button" class="btn btn-icon" id="viewLeftBtn" title="Сдвинуть видимую область влево">◀</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="viewCenterBtn" title="Центрировать на головке">Центр</button>
-                    <div class="tape-strip" id="tapeStrip" role="region" aria-label="Ячейки ленты"></div>
-                    <button type="button" class="btn btn-icon" id="viewRightBtn" title="Сдвинуть видимую область вправо">▶</button>
-                </div>
-
-                <div class="transition-strip">
-                    <span class="muted">Последний переход:</span>
-                    <code id="lastTransitionCode">—</code>
-                    <span class="muted">Текущее содержимое ленты:</span>
-                    <code id="tapePreviewCode">_</code>
+                <div class="tape-host">
+                    <div class="tape-strip" id="tapeStrip" role="region" aria-label="Ячейки ленты Машины Тьюринга"></div>
                 </div>
 
                 <div class="controls-row">
-                    <div class="controls-left">
-                        <button type="button" class="btn btn-secondary" id="backBtn">← Назад</button>
-                        <button type="button" class="btn btn-primary" id="stepBtn">Вперёд →</button>
-                        <button type="button" class="btn btn-secondary" id="playBtn">Автопуск</button>
-                        <button type="button" class="btn btn-secondary" id="runAllBtn">До конца</button>
-                        <button type="button" class="btn btn-danger-outline" id="resetBtn">Сброс</button>
-                    </div>
+                    <button type="button" class="btn" id="backBtn">Назад</button>
+                    <button type="button" class="btn btn-primary" id="stepBtn">Вперёд</button>
+                    <button type="button" class="btn btn-success" id="playBtn">Автопуск</button>
+                    <button type="button" class="btn" id="runAllBtn">Выполнить до конца</button>
+                    <button type="button" class="btn btn-danger-solid" id="resetBtn">Сброс</button>
+                    <button type="button" class="btn" id="quickSaveBtn">Сохранить метку</button>
 
-                    <div class="controls-right">
-                        <label class="speed-control" for="speedSlider">
-                            <span>Задержка: <strong id="speedValueLabel">240 мс</strong></span>
-                            <input type="range" id="speedSlider" min="40" max="800" step="20" value="240">
-                        </label>
-                        <button type="button" class="btn btn-secondary" id="quickSaveBtn">★ В метки БД</button>
-                    </div>
+                    <div class="controls-spacer"></div>
+
+                    <label class="muted-label" for="speedSlider">Интервал:</label>
+                    <input type="range" id="speedSlider" class="speed-slider" min="80" max="900" step="20" value="280">
+                    <span class="muted-label speed-value" id="speedValueLabel">280 мс</span>
                 </div>
 
-                <div class="feedback-banner" id="simFeedback" hidden></div>
+                <div class="feedback-line" id="simFeedback"></div>
             </div>
 
-            <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2>Таблица переходов δ(q, s) → (q', s', D)</h2>
-                        <p class="muted">Редактируйте правила прямо в таблице и нажимайте «Применить правила». Строка последнего сработавшего перехода подсвечивается.</p>
-                    </div>
-                    <div class="btn-group">
-                        <button type="button" class="btn btn-secondary" id="addRuleBtn">+ Правило</button>
-                        <button type="button" class="btn btn-secondary" id="delRuleBtn">− Удалить выбранные</button>
-                        <button type="button" class="btn btn-primary" id="applyRulesBtn">Применить правила</button>
+            <div class="card rules-card">
+                <div class="card-header-row">
+                    <h2 class="section-title">Таблица переходов δ(q, s) → (q', s', D)</h2>
+                    <div class="row-actions">
+                        <button type="button" class="btn" id="addRuleBtn">+ Добавить правило</button>
+                        <button type="button" class="btn btn-danger" id="delRuleBtn">Удалить строку</button>
+                        <button type="button" class="btn btn-primary" id="applyRulesBtn">Применить таблицу</button>
                     </div>
                 </div>
 
                 <div class="table-wrap">
-                    <table class="data-table rules-table">
+                    <table class="data-table">
                         <thead>
                             <tr>
-                                <th class="col-check"><input type="checkbox" id="selectAllRules" aria-label="Выбрать все правила"></th>
+                                <th class="col-check"><input type="checkbox" id="selectAllRules" aria-label="Выбрать все строки"></th>
                                 <th>Состояние q</th>
                                 <th>Читаем s</th>
-                                <th>Новое q'</th>
+                                <th>Новое сост. q'</th>
                                 <th>Пишем s'</th>
-                                <th>Движение D</th>
-                                <th>Комментарий</th>
+                                <th>Сдвиг D</th>
+                                <th>Пояснение</th>
                             </tr>
                         </thead>
                         <tbody id="rulesTableBody"></tbody>
@@ -139,91 +126,76 @@
 
         <!-- Вкладка 2: Трассировка и сложность -->
         <section class="tab-panel" id="panel-trace">
-            <div class="grid-two">
-                <div class="card">
-                    <div class="card-header">
-                        <div>
-                            <h2>Журнал пошаговой трассировки</h2>
-                            <p class="muted" id="traceSummaryLabel">Выполнено шагов: 0</p>
-                        </div>
-                    </div>
-                    <div class="table-wrap table-scroll">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Такт</th>
-                                    <th>Переход δ</th>
-                                    <th>Головка</th>
-                                    <th>Состояние ленты</th>
-                                </tr>
-                            </thead>
-                            <tbody id="traceTableBody">
-                                <tr><td colspan="4" class="empty-cell">Выполните один или несколько шагов симуляции.</td></tr>
-                            </tbody>
-                        </table>
+            <div class="card">
+                <div class="card-header-row">
+                    <h2 class="section-title">Журнал трассировки конфигурации</h2>
+                    <span class="muted-label" id="traceSummaryLabel">Выполнено шагов: 0</span>
+                </div>
+                <div class="table-wrap table-scroll-trace">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Шаг</th>
+                                <th>Правило перехода</th>
+                                <th>Головка</th>
+                                <th>Сдвиг</th>
+                                <th>Содержимое ленты</th>
+                            </tr>
+                        </thead>
+                        <tbody id="traceTableBody">
+                            <tr><td colspan="5" class="empty-cell">Выполнено шагов: 0.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header-row">
+                    <h2 class="section-title">Экспериментальная оценка трудоёмкости T(n)</h2>
+                    <div class="row-actions">
+                        <select id="complexityAlgoCombo" aria-label="Выбор алгоритма для графика"></select>
+                        <button type="button" class="btn" id="recalcComplexityBtn">Пересчитать график</button>
                     </div>
                 </div>
-
-                <div class="card">
-                    <div class="card-header">
-                        <div>
-                            <h2>Сравнительный анализ трудоёмкости T(n)</h2>
-                            <p class="muted">Замер числа шагов встроенных алгоритмов при росте длины входа n</p>
-                        </div>
-                        <button type="button" class="btn btn-secondary" id="recalcComplexityBtn">Пересчитать график</button>
-                    </div>
-                    <div class="chart-box">
-                        <canvas id="complexityChart"></canvas>
-                    </div>
-                    <div class="complexity-legend" id="complexitySummaryList"></div>
+                <div class="chart-host">
+                    <canvas id="complexityChart"></canvas>
                 </div>
             </div>
         </section>
 
-        <!-- Вкладка 3: Метки и журнал БД -->
+        <!-- Вкладка 3: Метки и журнал (БД) -->
         <section class="tab-panel" id="panel-database">
             <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2>Сохранение метки текущего состояния в базу данных</h2>
-                        <p class="muted">Сохраняет таблицу переходов δ, входное слово, достигнутый такт и комментарий</p>
-                    </div>
-                </div>
-                <form id="saveBookmarkForm" class="bookmark-form" novalidate>
-                    <input type="text" id="bookmarkLabelInput" maxlength="120" placeholder="Название метки (например: Проверка скобок шаг 12)" required>
+                <h2 class="section-title card-solo-title">Сохранение метки текущего состояния в базу данных</h2>
+                <form id="saveBookmarkForm" class="save-bm-row" novalidate>
+                    <input type="text" id="bookmarkLabelInput" maxlength="120" placeholder="Название метки (например: Тест палиндрома 10101)" required>
                     <input type="text" id="bookmarkNotesInput" maxlength="500" placeholder="Комментарий (необязательно)">
                     <button type="submit" class="btn btn-primary">Сохранить метку</button>
                 </form>
-                <div class="feedback-banner" id="dbFeedback" hidden></div>
+                <div class="feedback-line" id="dbFeedback"></div>
             </div>
 
             <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2>Сохранённые метки</h2>
-                        <p class="muted">Выберите метку и нажмите «Загрузить на ленту», чтобы вернуться ровно к сохранённому шагу</p>
-                    </div>
-                    <div class="btn-group">
-                        <input type="search" id="bookmarkSearchInput" class="search-input" placeholder="Поиск метки...">
-                        <select id="bookmarkAlgoFilter" aria-label="Фильтр по алгоритму">
-                            <option value="Все алгоритмы">Все алгоритмы</option>
-                        </select>
+                <div class="card-header-row">
+                    <h2 class="section-title">Сохранённые метки</h2>
+                    <div class="row-actions">
+                        <input type="search" id="bookmarkSearchInput" class="bm-search-input" placeholder="Поиск метки...">
                         <button type="button" class="btn btn-primary" id="loadBookmarkBtn">Загрузить на ленту</button>
-                        <button type="button" class="btn btn-danger-outline" id="deleteBookmarkBtn">Удалить</button>
-                        <button type="button" class="btn btn-danger-outline" id="deleteLastBookmarkBtn">Удалить последнюю</button>
-                        <button type="button" class="btn btn-secondary" id="refreshDbBtn">Обновить</button>
+                        <button type="button" class="btn btn-danger" id="deleteBookmarkBtn">Удалить</button>
+                        <button type="button" class="btn btn-danger" id="deleteLastBookmarkBtn">Удалить последнюю</button>
+                        <button type="button" class="btn" id="refreshDbBtn">Обновить</button>
                     </div>
                 </div>
-                <div class="table-wrap table-scroll">
+                <div class="table-wrap table-scroll-db">
                     <table class="data-table">
                         <thead>
                             <tr>
                                 <th>ID</th>
                                 <th>Метка</th>
-                                <th>Комментарий</th>
                                 <th>Алгоритм</th>
                                 <th>Вход → Итог</th>
                                 <th>Шаги</th>
+                                <th>Комментарий</th>
                                 <th>Сохранено</th>
                             </tr>
                         </thead>
@@ -233,20 +205,15 @@
             </div>
 
             <div class="card">
-                <div class="card-header">
-                    <div>
-                        <h2>Журнал действий пользователя</h2>
-                        <p class="muted">История операций, записанная в базу данных</p>
-                    </div>
-                </div>
-                <div class="table-wrap table-scroll">
+                <h2 class="section-title card-solo-title">Журнал логирования действий</h2>
+                <div class="table-wrap table-scroll-logs">
                     <table class="data-table">
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Время</th>
                                 <th>Событие</th>
-                                <th>Описание</th>
+                                <th>Время</th>
+                                <th>Подробности</th>
                             </tr>
                         </thead>
                         <tbody id="logsTableBody"></tbody>
@@ -257,16 +224,20 @@
     </main>
 </div>
 
-<!-- Модальное окно справки / информации об алгоритме -->
+<!-- Диалоговое окно справки -->
 <div class="modal-backdrop" id="infoModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
         <div class="modal-header">
             <h3 id="infoModalTitle">Справка</h3>
-            <button type="button" class="btn btn-icon" id="infoModalClose" aria-label="Закрыть">✕</button>
+            <button type="button" class="btn modal-close-btn" id="infoModalClose" aria-label="Закрыть">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="M3 3L11 11M11 3L3 11" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+            </button>
         </div>
         <div class="modal-body" id="infoModalBody"></div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-primary" id="infoModalOk">Понятно</button>
+            <button type="button" class="btn btn-primary" id="infoModalOk">ОК</button>
         </div>
     </div>
 </div>

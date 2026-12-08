@@ -1,22 +1,30 @@
 "use strict";
 
 const STATUS_LABELS = {
-    ready: { text: "Готова к запуску", cls: "badge badge-soft" },
-    running: { text: "Выполняется", cls: "badge badge-soft" },
-    halted: { text: "Остановлена (успешно)", cls: "badge badge-success" },
-    error: { text: "Ошибка выполнения", cls: "badge badge-error" },
+    ready: { text: "Готова к запуску", cls: "status-badge is-state", stateMod: "" },
+    running: { text: "Выполняется", cls: "status-badge is-state", stateMod: "" },
+    halted: { text: "Остановлена (успешно)", cls: "status-badge is-halted", stateMod: "is-halted" },
+    error: { text: "Ошибка выполнения", cls: "status-badge is-error", stateMod: "is-error" },
+};
+
+const DIRECTION_LABELS_RU = {
+    R: "Вправо (R)",
+    L: "Влево (L)",
+    N: "На месте (N)",
 };
 
 const CHART_COLORS = [
     "#4a6fa5",
     "#3e8e68",
+    "#8b6fb0",
+    "#c27a3e",
     "#c25555",
-    "#b07d32",
-    "#6b5b95",
 ];
 
 const state = {
     catalog: new Map(),
+    builtinKeys: [],
+    complexitySeries: [],
     currentKey: "unary_increment",
     currentProgram: null,
     initialInput: "",
@@ -74,24 +82,17 @@ async function apiRequest(url, options = {}) {
     return data;
 }
 
-function showBanner(elementId, message, kind = "normal") {
+function showFeedback(elementId, message, kind = "normal") {
     const el = $(elementId);
     if (!el) return;
-    if (!message) {
-        el.hidden = true;
-        el.textContent = "";
-        el.className = "feedback-banner";
-        return;
-    }
-    el.hidden = false;
-    el.textContent = message;
-    el.className = "feedback-banner";
+    el.textContent = message || "";
+    el.className = "feedback-line";
     if (kind === "success") el.classList.add("is-success");
     if (kind === "error") el.classList.add("is-error");
 }
 
 function switchTab(tabName) {
-    document.querySelectorAll(".nav-tab").forEach((btn) => {
+    document.querySelectorAll(".tab-item").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.tab === tabName);
     });
     document.querySelectorAll(".tab-panel").forEach((panel) => {
@@ -176,27 +177,40 @@ function highlightActiveRuleRow() {
     });
 }
 
+function createHeadPointerSvg(colorHex) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "9");
+    svg.setAttribute("viewBox", "0 0 14 9");
+    svg.setAttribute("aria-hidden", "true");
+    const poly = document.createElementNS(ns, "polygon");
+    poly.setAttribute("points", "0.5,0 13.5,0 7,8.5");
+    poly.setAttribute("fill", colorHex);
+    svg.appendChild(poly);
+    return svg;
+}
+
 function renderTapeAndStatus() {
     const snap = state.snapshot;
     if (!snap || !state.currentProgram) return;
-
-    $("stateBadge").textContent = snap.state;
-    $("stepsBadge").textContent = String(snap.step_count);
-    $("headBadge").textContent = String(snap.head_pos);
-    $("spanBadge").textContent = String(snap.head_span);
 
     const statusInfo = STATUS_LABELS[snap.status] || STATUS_LABELS.ready;
     const statusBadge = $("statusBadge");
     statusBadge.textContent = statusInfo.text;
     statusBadge.className = statusInfo.cls;
 
-    $("lastTransitionCode").textContent = snap.last_transition || "—";
-    $("tapePreviewCode").textContent = snap.tape_content || state.currentProgram.blank || "_";
+    const transitionPart = snap.last_transition ? ` • ${snap.last_transition}` : "";
+    $("metricsLabel").textContent =
+        `Шаг: ${snap.step_count} • Головка: ${snap.head_pos} • Состояние: ${snap.state} • Ширина ленты: ${snap.head_span}${transitionPart}`;
+
+    const pointerColor =
+        snap.status === "halted" ? "#3e8e68" : snap.status === "error" ? "#c25555" : "#4a6fa5";
 
     const strip = $("tapeStrip");
     strip.innerHTML = "";
     const blank = state.currentProgram.blank || "_";
-    const radius = 7;
+    const radius = 8;
     const start = state.viewCenter - radius;
     const end = state.viewCenter + radius;
 
@@ -208,21 +222,31 @@ function renderTapeAndStatus() {
         const wrap = document.createElement("div");
         wrap.className = "tape-cell-wrap";
 
-        const marker = document.createElement("div");
-        marker.className = "tape-head-marker";
-        marker.textContent = isHead ? `▼ ${snap.state}` : "";
+        const headSlot = document.createElement("div");
+        headSlot.className = "tape-head-slot";
+        if (isHead) {
+            const pill = document.createElement("div");
+            pill.className = "tape-state-pill";
+            if (statusInfo.stateMod) pill.classList.add(statusInfo.stateMod);
+            pill.textContent = snap.state;
+            headSlot.append(pill, createHeadPointerSvg(pointerColor));
+        }
 
         const cell = document.createElement("div");
         cell.className = "tape-cell";
         if (sym === blank) cell.classList.add("is-blank");
-        if (isHead) cell.classList.add("is-head");
+        if (isHead) {
+            cell.classList.add("is-head");
+            if (statusInfo.stateMod) cell.classList.add(statusInfo.stateMod);
+        }
         cell.textContent = sym;
 
         const indexLbl = document.createElement("div");
         indexLbl.className = "tape-index";
+        if (isHead) indexLbl.classList.add("is-head");
         indexLbl.textContent = String(pos);
 
-        wrap.append(marker, cell, indexLbl);
+        wrap.append(headSlot, cell, indexLbl);
         strip.appendChild(wrap);
     }
 
@@ -234,17 +258,19 @@ function renderTraceTable() {
     const tbody = $("traceTableBody");
     $("traceSummaryLabel").textContent = `Выполнено шагов: ${state.trace.length}`;
     if (!state.trace.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">Выполните один или несколько шагов симуляции.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Выполнено шагов: 0.</td></tr>';
         return;
     }
     tbody.innerHTML = state.trace
+        .slice(-500)
         .map(
             (st) => `
             <tr>
                 <td>${st.step_number}</td>
-                <td><code>${escapeHtml(st.transition_text)}</code></td>
+                <td>${escapeHtml(st.transition_text)}</td>
                 <td>${st.head_before} → ${st.head_after}</td>
-                <td><code>${escapeHtml(st.tape_preview)}</code></td>
+                <td>${escapeHtml(DIRECTION_LABELS_RU[st.direction] || st.direction)}</td>
+                <td>${escapeHtml(st.tape_preview)}</td>
             </tr>`
         )
         .join("");
@@ -271,11 +297,10 @@ async function initTapeWithProgram(program, inputWord, bannerMsg = "") {
     state.minHead = Math.min(0, snapshot.head_pos);
     state.maxHead = Math.max(0, inputWord.length - 1, snapshot.head_pos);
     state.viewCenter = snapshot.head_pos;
-    $("programDesc").textContent = program.description || program.name;
     renderRulesTable();
     renderTapeAndStatus();
     renderTraceTable();
-    showBanner("simFeedback", bannerMsg, bannerMsg ? "success" : "normal");
+    showFeedback("simFeedback", bannerMsg, bannerMsg ? "success" : "normal");
 }
 
 async function selectCatalogItem(key) {
@@ -289,7 +314,7 @@ async function selectCatalogItem(key) {
     try {
         await initTapeWithProgram(prog, defaultWord, "");
     } catch (err) {
-        showBanner("simFeedback", err.message, "error");
+        showFeedback("simFeedback", err.message, "error");
     }
 }
 
@@ -303,7 +328,7 @@ async function applyInputWord() {
             `Лента инициализирована словом «${word || "λ"}».`
         );
     } catch (err) {
-        showBanner("simFeedback", err.message, "error");
+        showFeedback("simFeedback", err.message, "error");
     }
 }
 
@@ -336,7 +361,7 @@ async function applyEditedRules() {
         });
         await initTapeWithProgram(validated, word, `Применено правил: ${validated.rules.length}.`);
     } catch (err) {
-        showBanner("simFeedback", err.message, "error");
+        showFeedback("simFeedback", err.message, "error");
     }
 }
 
@@ -367,7 +392,7 @@ async function stepForward() {
             state.snapshot = resp.snapshot;
             stopAutoplay();
             renderTapeAndStatus();
-            showBanner("simFeedback", resp.error, "error");
+            showFeedback("simFeedback", resp.error, "error");
             return false;
         }
 
@@ -389,7 +414,7 @@ async function stepForward() {
 
         if (state.snapshot.halted) {
             stopAutoplay();
-            showBanner(
+            showFeedback(
                 "simFeedback",
                 `Выполнение завершено за ${state.snapshot.step_count} шагов. Итог: «${state.snapshot.tape_content || state.currentProgram.blank}».`,
                 "success"
@@ -399,7 +424,7 @@ async function stepForward() {
         return true;
     } catch (err) {
         stopAutoplay();
-        showBanner("simFeedback", err.message, "error");
+        showFeedback("simFeedback", err.message, "error");
         return false;
     } finally {
         state.stepInFlight = false;
@@ -417,7 +442,7 @@ function stepBackward() {
     syncViewToHead();
     renderTapeAndStatus();
     renderTraceTable();
-    showBanner("simFeedback", "Выполнен откат на 1 шаг назад.");
+    showFeedback("simFeedback", "Выполнен возврат на 1 шаг назад.");
 }
 
 async function runToEnd() {
@@ -444,22 +469,22 @@ async function runToEnd() {
         renderTraceTable();
 
         if (resp.error) {
-            showBanner("simFeedback", resp.error, "error");
+            showFeedback("simFeedback", resp.error, "error");
         } else {
-            showBanner(
+            showFeedback(
                 "simFeedback",
                 `Выполнено за ${resp.snapshot.step_count} шагов. Итог: «${resp.snapshot.tape_content || state.currentProgram.blank}».`,
                 "success"
             );
         }
     } catch (err) {
-        showBanner("simFeedback", err.message, "error");
+        showFeedback("simFeedback", err.message, "error");
     }
 }
 
 function scheduleNextAutoplayTick() {
     if (!state.autoplayActive) return;
-    const delay = Number($("speedSlider").value) || 240;
+    const delay = Number($("speedSlider").value) || 280;
     state.autoplayTimer = setTimeout(async () => {
         if (!state.autoplayActive) return;
         const canContinue = await stepForward();
@@ -498,17 +523,17 @@ async function importJsonFile(file) {
         await initTapeWithProgram(
             validated,
             word,
-            `Импортирована программа «${validated.name}» (${validated.rules.length} правил).`
+            `Загружена программа «${validated.name}».`
         );
         await apiRequest("/api/logs", {
             method: "POST",
             body: JSON.stringify({
                 action: "json_imported",
-                details: `Веб-импорт программы «${validated.name}» (${validated.rules.length} правил)`,
+                details: `Импорт программы «${validated.name}» (${validated.rules.length} правил)`,
             }),
         }).catch(() => {});
     } catch (err) {
-        showBanner("simFeedback", `Ошибка импорта JSON: ${err.message}`, "error");
+        showFeedback("simFeedback", `Ошибка импорта: ${err.message}`, "error");
     } finally {
         $("jsonFileInput").value = "";
     }
@@ -527,68 +552,81 @@ function exportJsonFile() {
     URL.revokeObjectURL(url);
 }
 
-async function loadComplexity() {
-    const summaryEl = $("complexitySummaryList");
-    summaryEl.innerHTML = '<div class="complexity-item">Вычисление кривых трудоёмкости...</div>';
-    try {
-        const report = await apiRequest("/api/complexity");
-        const labels = report.series[0]?.points.map((pt) => `n=${pt.n}`) || [];
-        const datasets = report.series.map((s, idx) => ({
-            label: s.title,
-            data: s.points.map((pt) => pt.steps),
-            borderColor: CHART_COLORS[idx % CHART_COLORS.length],
-            backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
-            tension: 0.25,
-            borderWidth: 2,
-            pointRadius: 3,
-        }));
+function renderComplexityChart() {
+    const selected = $("complexityAlgoCombo").value || "all";
+    const seriesList =
+        selected === "all"
+            ? state.complexitySeries
+            : state.complexitySeries.filter((s) => s.key === selected);
 
-        if (state.complexityChart) {
-            state.complexityChart.destroy();
-        }
-        const ctx = $("complexityChart").getContext("2d");
-        if (window.Chart) {
-            state.complexityChart = new window.Chart(ctx, {
-                type: "line",
-                data: { labels, datasets },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: "bottom" },
+    if (!seriesList.length) return;
+    const labels = seriesList[0].points.map((pt) => pt.n);
+    const datasets = seriesList.map((s, idx) => ({
+        label: s.title,
+        data: s.points.map((pt) => pt.steps),
+        borderColor: CHART_COLORS[idx % CHART_COLORS.length],
+        backgroundColor: CHART_COLORS[idx % CHART_COLORS.length],
+        tension: 0.1,
+        borderWidth: 2,
+        pointRadius: 4,
+    }));
+
+    if (state.complexityChart) {
+        state.complexityChart.destroy();
+    }
+    const ctx = $("complexityChart").getContext("2d");
+    if (window.Chart) {
+        state.complexityChart = new window.Chart(ctx, {
+            type: "line",
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: "Зависимость числа тактов МТ от длины входного слова n",
+                        color: "#1f2937",
+                        font: { size: 13, weight: "600" },
                     },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            title: { display: true, text: "Число шагов T(n)" },
-                        },
-                        x: {
-                            title: { display: true, text: "Длина входного слова n" },
-                        },
+                    legend: {
+                        position: "top",
+                        align: "start",
+                        labels: { boxWidth: 16, color: "#1f2937" },
                     },
                 },
-            });
-        }
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: "rgba(203, 213, 225, 0.45)" },
+                        ticks: { color: "#64748b" },
+                        title: { display: true, text: "Число шагов T(n)", color: "#64748b" },
+                    },
+                    x: {
+                        grid: { color: "rgba(203, 213, 225, 0.45)" },
+                        ticks: { color: "#64748b" },
+                        title: { display: true, text: "Размер входа n (символов)", color: "#64748b" },
+                    },
+                },
+            },
+        });
+    }
+}
 
-        summaryEl.innerHTML = report.series
-            .map(
-                (s) =>
-                    `<div class="complexity-item"><strong>${escapeHtml(s.title)}</strong><br><span class="muted">${escapeHtml(s.expected_complexity)}</span></div>`
-            )
-            .join("");
+async function loadComplexity() {
+    try {
+        const report = await apiRequest("/api/complexity");
+        state.complexitySeries = report.series || [];
+        renderComplexityChart();
     } catch (err) {
-        summaryEl.innerHTML = `<div class="complexity-item">Ошибка расчёта: ${escapeHtml(err.message)}</div>`;
+        showFeedback("simFeedback", `Ошибка расчёта графика: ${err.message}`, "error");
     }
 }
 
 async function refreshDatabaseTab() {
     try {
-        const algo = $("bookmarkAlgoFilter").value;
         const q = $("bookmarkSearchInput").value.trim();
-        const params = new URLSearchParams();
-        if (algo && algo !== "Все алгоритмы") params.set("algo", algo);
-        if (q) params.set("q", q);
-        const queryStr = params.toString() ? `?${params.toString()}` : "";
+        const queryStr = q ? `?q=${encodeURIComponent(q)}` : "";
 
         const [bookmarks, logs] = await Promise.all([
             apiRequest(`/api/bookmarks${queryStr}`),
@@ -596,24 +634,9 @@ async function refreshDatabaseTab() {
         ]);
         state.bookmarks = bookmarks;
 
-        // Обновляем фильтр алгоритмов по всем доступным в каталоге + текущим меткам
-        const filterSel = $("bookmarkAlgoFilter");
-        const prevFilter = filterSel.value;
-        const algoNames = new Set();
-        state.catalog.forEach((item) => algoNames.add(item.title));
-        bookmarks.forEach((b) => algoNames.add(b.algorithm_name));
-        filterSel.innerHTML = '<option value="Все алгоритмы">Все алгоритмы</option>';
-        Array.from(algoNames).forEach((name) => {
-            const opt = document.createElement("option");
-            opt.value = name;
-            opt.textContent = name;
-            if (name === prevFilter) opt.selected = true;
-            filterSel.appendChild(opt);
-        });
-
         const bmBody = $("bookmarksTableBody");
         if (!bookmarks.length) {
-            bmBody.innerHTML = '<tr><td colspan="7" class="empty-cell">Сохранённых меток не найдено.</td></tr>';
+            bmBody.innerHTML = '<tr><td colspan="7" class="empty-cell">Сохранённых меток нет.</td></tr>';
             state.selectedBookmarkId = null;
         } else {
             if (!bookmarks.some((b) => b.bookmark_id === state.selectedBookmarkId)) {
@@ -625,11 +648,11 @@ async function refreshDatabaseTab() {
                     return `
                         <tr class="${selected}" data-id="${bm.bookmark_id}">
                             <td>${bm.bookmark_id}</td>
-                            <td><strong>${escapeHtml(bm.label)}</strong></td>
-                            <td>${escapeHtml(bm.notes || "—")}</td>
+                            <td>${escapeHtml(bm.label)}</td>
                             <td>${escapeHtml(bm.algorithm_name)}</td>
-                            <td><code>${escapeHtml(bm.input_word || "_")} → ${escapeHtml(bm.output_word || "_")}</code></td>
+                            <td>${escapeHtml(bm.input_word || "_")} → ${escapeHtml(bm.output_word || "_")}</td>
                             <td>${bm.steps}</td>
+                            <td>${escapeHtml(bm.notes)}</td>
                             <td>${escapeHtml(bm.created_at)}</td>
                         </tr>`;
                 })
@@ -641,27 +664,31 @@ async function refreshDatabaseTab() {
                     bmBody.querySelectorAll("tr").forEach((r) => r.classList.remove("is-selected"));
                     row.classList.add("is-selected");
                 });
+                row.addEventListener("dblclick", () => {
+                    state.selectedBookmarkId = Number(row.dataset.id);
+                    loadSelectedBookmarkIntoSimulator();
+                });
             });
         }
 
         const logsBody = $("logsTableBody");
         if (!logs.length) {
-            logsBody.innerHTML = '<tr><td colspan="4" class="empty-cell">Журнал действий пуст.</td></tr>';
+            logsBody.innerHTML = '<tr><td colspan="4" class="empty-cell">Журнал пуст.</td></tr>';
         } else {
             logsBody.innerHTML = logs
                 .map(
                     (entry) => `
                     <tr>
                         <td>${entry.log_id}</td>
+                        <td>${escapeHtml(entry.action)}</td>
                         <td>${escapeHtml(entry.created_at)}</td>
-                        <td><code>${escapeHtml(entry.action)}</code></td>
                         <td>${escapeHtml(entry.details)}</td>
                     </tr>`
                 )
                 .join("");
         }
     } catch (err) {
-        showBanner("dbFeedback", `Ошибка БД: ${err.message}`, "error");
+        showFeedback("dbFeedback", `Ошибка БД: ${err.message}`, "error");
     }
 }
 
@@ -673,7 +700,7 @@ async function saveCurrentBookmark(customLabel = null, customNotes = null) {
     let label = rawLabel;
     if (!label) {
         const wordLabel = state.initialInput || "λ";
-        label = `${state.currentProgram.name} (${wordLabel}) [шаг ${state.snapshot.step_count}]`;
+        label = `${state.currentProgram.name} (${wordLabel})`;
     }
 
     try {
@@ -695,19 +722,19 @@ async function saveCurrentBookmark(customLabel = null, customNotes = null) {
         $("bookmarkLabelInput").value = "";
         $("bookmarkNotesInput").value = "";
         state.selectedBookmarkId = created.bookmark_id;
-        showBanner("simFeedback", `Метка #${created.bookmark_id} «${created.label}» сохранена в БД.`, "success");
-        showBanner("dbFeedback", `Метка #${created.bookmark_id} «${created.label}» сохранена в БД.`, "success");
+        showFeedback("simFeedback", `Метка #${created.bookmark_id} «${created.label}» сохранена в БД.`, "success");
+        showFeedback("dbFeedback", `Метка #${created.bookmark_id} «${created.label}» сохранена в БД.`, "success");
         await refreshDatabaseTab();
     } catch (err) {
-        showBanner("simFeedback", err.message, "error");
-        showBanner("dbFeedback", err.message, "error");
+        showFeedback("simFeedback", err.message, "error");
+        showFeedback("dbFeedback", err.message, "error");
     }
 }
 
 async function loadSelectedBookmarkIntoSimulator() {
     const bm = state.bookmarks.find((item) => item.bookmark_id === state.selectedBookmarkId);
     if (!bm) {
-        showBanner("dbFeedback", "Выберите метку в таблице выше.", "error");
+        showFeedback("dbFeedback", "Выберите метку в таблице выше.", "error");
         return;
     }
     try {
@@ -739,48 +766,47 @@ async function loadSelectedBookmarkIntoSimulator() {
         state.minHead = Math.min(0, resp.snapshot.head_pos);
         state.maxHead = Math.max(0, bm.input_word.length - 1, resp.snapshot.head_pos);
         state.viewCenter = resp.snapshot.head_pos;
-        $("programDesc").textContent = prog.description || prog.name;
 
         renderRulesTable();
         renderTapeAndStatus();
         renderTraceTable();
         switchTab("simulator");
-        showBanner(
+        showFeedback(
             "simFeedback",
-            `Загружена метка «${bm.label}» (шаг ${resp.snapshot.step_count}).`,
+            `Загружена метка из БД: «${bm.label}» (шаг ${resp.snapshot.step_count}).`,
             "success"
         );
     } catch (err) {
-        showBanner("dbFeedback", `Не удалось загрузить метку: ${err.message}`, "error");
+        showFeedback("dbFeedback", `Не удалось загрузить метку: ${err.message}`, "error");
     }
 }
 
 async function deleteSelectedBookmark() {
     if (!state.selectedBookmarkId) {
-        showBanner("dbFeedback", "Выберите метку для удаления.", "error");
+        showFeedback("dbFeedback", "Выберите метку для удаления.", "error");
         return;
     }
     try {
         await apiRequest(`/api/bookmarks/${state.selectedBookmarkId}`, { method: "DELETE" });
-        showBanner("dbFeedback", `Метка #${state.selectedBookmarkId} удалена.`, "success");
+        showFeedback("dbFeedback", `Метка #${state.selectedBookmarkId} удалена.`, "success");
         await refreshDatabaseTab();
     } catch (err) {
-        showBanner("dbFeedback", err.message, "error");
+        showFeedback("dbFeedback", err.message, "error");
     }
 }
 
 async function deleteLastBookmark() {
     try {
         const removed = await apiRequest("/api/bookmarks/last", { method: "DELETE" });
-        showBanner("dbFeedback", `Удалена последняя метка #${removed.bookmark_id} «${removed.label}».`, "success");
+        showFeedback("dbFeedback", `Удалена последняя метка #${removed.bookmark_id} «${removed.label}».`, "success");
         await refreshDatabaseTab();
     } catch (err) {
-        showBanner("dbFeedback", err.message, "error");
+        showFeedback("dbFeedback", err.message, "error");
     }
 }
 
 function wireEvents() {
-    document.querySelectorAll(".nav-tab").forEach((btn) => {
+    document.querySelectorAll(".tab-item").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
@@ -801,35 +827,50 @@ function wireEvents() {
         const prog = state.currentProgram;
         if (!prog) return;
         const catalogItem = state.catalog.get(state.currentKey);
-        const alpha = (prog.input_alphabet || []).join(", ") || "любые символы";
-        const extra = catalogItem
-            ? `<p><strong>Оценка сложности:</strong> ${escapeHtml(catalogItem.expected_complexity)}</p>`
-            : "";
+        const alpha = (prog.input_alphabet || []).join(", ") || "любые";
+        const extra =
+            catalogItem && catalogItem.source === "builtin"
+                ? `<p><b>Кратко:</b> ${escapeHtml(catalogItem.short_description)}</p>
+                   <p><b>Оценка сложности:</b> ${escapeHtml(catalogItem.expected_complexity)}</p>`
+                : "";
         openModal(
             `Справка: ${prog.name}`,
             `
+            <p><b>${escapeHtml(prog.name)}</b></p>
             <p>${escapeHtml(prog.description || "Пользовательская таблица переходов.")}</p>
             ${extra}
-            <p><strong>Входной алфавит Σ:</strong> {${escapeHtml(alpha)}}</p>
-            <p><strong>Пустой символ:</strong> <code>${escapeHtml(prog.blank)}</code>, <strong>число правил δ:</strong> ${prog.rules.length}</p>
+            <p><b>Входной алфавит Σ:</b> {${escapeHtml(alpha)}}</p>
+            <p><b>Количество правил δ:</b> ${prog.rules.length}</p>
             `
         );
     });
 
     $("helpButton").addEventListener("click", () => {
         openModal(
-            "Краткая справка по веб-симулятору МТ",
+            "Краткая справка",
             `
+            <p><b>Симулятор Машины Тьюринга</b></p>
             <ul>
-                <li>Выберите готовый алгоритм или внешний пример из <code>examples/*.json</code> в верхнем списке, либо загрузите свой JSON кнопкой <strong>Импорт JSON</strong>.</li>
-                <li>Укажите входное слово и нажмите <strong>Загрузить на ленту</strong>.</li>
-                <li>Управляйте выполнением пошагово (<strong>Вперёд →</strong>, <strong>← Назад</strong>), в авторежиме (<strong>Автопуск</strong>) или сразу до остановки (<strong>До конца</strong>).</li>
-                <li>Во вкладке <strong>Трассировка и сложность</strong> отображаются журнал конфигураций и сравнительный график <code>T(n)</code>.</li>
-                <li>Во вкладке <strong>Метки и журнал (БД)</strong> можно сохранять состояние (включая номер шага и комментарий) и восстанавливать его обратно на ленту.</li>
+                <li>Выберите один из готовых алгоритмов или отредактируйте таблицу переходов δ(q, s).</li>
+                <li>Укажите входное слово на ленте и нажмите <b>Загрузить на ленту</b>.</li>
+                <li>Используйте <b>Вперёд</b>, <b>Назад</b>, <b>Автопуск</b> или <b>Выполнить до конца</b>.</li>
+                <li>На вкладке <b>Метки и журнал (БД)</b> можно сохранять метки состояния в БД (PostgreSQL / SQLite), загружать их на ленту, выполнять последнее удаление и просматривать журнал действий.</li>
+                <li>На вкладке <b>Трассировка и сложность</b> доступны журнал конфигураций и график T(n).</li>
             </ul>
             `
         );
     });
+
+    $("aboutButton").addEventListener("click", () => {
+        openModal(
+            "О программе",
+            `
+            <p><b>Симулятор Машины Тьюринга</b></p>
+            <p>Веб-интерфейс и REST API на базе FastAPI, единое ядро выполнения на Python и хранилище меток PostgreSQL / SQLite.</p>
+            `
+        );
+    });
+
     $("infoModalClose").addEventListener("click", closeModal);
     $("infoModalOk").addEventListener("click", closeModal);
     $("infoModal").addEventListener("click", (e) => {
@@ -899,6 +940,13 @@ function wireEvents() {
     });
 
     $("applyRulesBtn").addEventListener("click", applyEditedRules);
+    $("complexityAlgoCombo").addEventListener("change", () => {
+        if (state.complexitySeries.length) {
+            renderComplexityChart();
+        } else {
+            loadComplexity();
+        }
+    });
     $("recalcComplexityBtn").addEventListener("click", loadComplexity);
 
     $("quickSaveBtn").addEventListener("click", () => saveCurrentBookmark("", ""));
@@ -907,7 +955,6 @@ function wireEvents() {
         saveCurrentBookmark();
     });
     $("bookmarkSearchInput").addEventListener("input", refreshDatabaseTab);
-    $("bookmarkAlgoFilter").addEventListener("change", refreshDatabaseTab);
     $("loadBookmarkBtn").addEventListener("click", loadSelectedBookmarkIntoSimulator);
     $("deleteBookmarkBtn").addEventListener("click", deleteSelectedBookmark);
     $("deleteLastBookmarkBtn").addEventListener("click", deleteLastBookmark);
@@ -921,33 +968,44 @@ async function bootstrap() {
             apiRequest("/health"),
             apiRequest("/api/presets"),
         ]);
-        $("dbBackendBadge").textContent = `БД: ${String(health.backend || "sqlite").toUpperCase()}`;
+
+        const badge = $("dbBackendBadge");
+        if (health.backend === "postgres") {
+            badge.textContent = "БД: PostgreSQL (Docker)";
+            badge.classList.add("is-postgres");
+        } else {
+            badge.textContent = "БД: SQLite (локально)";
+            badge.classList.remove("is-postgres");
+        }
 
         const sel = $("algoSelect");
         sel.innerHTML = "";
+        const chartSel = $("complexityAlgoCombo");
+        chartSel.innerHTML = '<option value="all">Все алгоритмы (параллельный расчёт)</option>';
 
-        const builtinGroup = document.createElement("optgroup");
-        builtinGroup.label = "Встроенные алгоритмы";
         (catalog.presets || []).forEach((item) => {
             state.catalog.set(item.key, item);
+            state.builtinKeys.push(item.key);
+
             const opt = document.createElement("option");
             opt.value = item.key;
             opt.textContent = item.title;
-            builtinGroup.appendChild(opt);
+            sel.appendChild(opt);
+
+            const chartOpt = document.createElement("option");
+            chartOpt.value = item.key;
+            chartOpt.textContent = item.title;
+            chartSel.appendChild(chartOpt);
         });
-        sel.appendChild(builtinGroup);
 
         if ((catalog.examples || []).length) {
-            const exGroup = document.createElement("optgroup");
-            exGroup.label = "Примеры из файла (examples/*.json)";
             catalog.examples.forEach((item) => {
                 state.catalog.set(item.key, item);
                 const opt = document.createElement("option");
                 opt.value = item.key;
                 opt.textContent = item.title;
-                exGroup.appendChild(opt);
+                sel.appendChild(opt);
             });
-            sel.appendChild(exGroup);
         }
 
         const firstKey = catalog.presets?.[0]?.key || catalog.examples?.[0]?.key;
@@ -957,7 +1015,7 @@ async function bootstrap() {
         }
         await refreshDatabaseTab();
     } catch (err) {
-        showBanner("simFeedback", `Ошибка инициализации веб-интерфейса: ${err.message}`, "error");
+        showFeedback("simFeedback", `Ошибка инициализации веб-интерфейса: ${err.message}`, "error");
     }
 }
 
